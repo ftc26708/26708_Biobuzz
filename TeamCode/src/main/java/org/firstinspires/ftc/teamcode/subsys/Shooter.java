@@ -24,7 +24,7 @@ public class Shooter {
 
     // Calculated hardware constants
     private static final double TICKS_PER_REV = 28.0;
-    private static final double HOOD_BASE_ANGLE = 65.0; // Degrees from horizontal plane
+    private static final double HOOD_BASE_ANGLE = 55.0; // Degrees from horizontal plane
     private static final double DEGREES_PER_HUNDREDTH = (300.0 / 100.0) * (32.0 / 44.0);
 
     // Tunable hood base servo position

@@ -121,7 +121,7 @@ public class ControlCommands {
     }
     public static Command intakeStop(Intake intake, Transfer transfer, Flower flower) {
         return instant(() -> {
-            intake.frontDeployer.setPosition(0.56);
+            intake.frontDeployer.setPosition(0.72);
             intake.backDeployer.setPosition(0.71);
             intake.intake(0);
             transfer.transfer(0);
