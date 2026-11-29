@@ -21,7 +21,7 @@ public class Teleop extends BaseOpMode {
     private static final double RPM_ADJUSTMENT = 25.0;
     private static final double MAX_RPM = 6000.0;
     private static final double MIN_RPM = 0.0;
-    private static final double INTAKE_SPEED_THRESHOLD = 20.0;
+    private static final double INTAKE_SPEED_THRESHOLD = 15.0;
 
     private static final Pose RELOC_POSE = PoseFactory.degrees().of(7.2, 70.75, 90);
 
@@ -38,7 +38,6 @@ public class Teleop extends BaseOpMode {
     private boolean previousTurretButton = false;
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
-    private boolean previousIntakeClutch = false;
     private boolean previousRelocalize = false;
 
     private ControlState controlState = null;
@@ -108,13 +107,7 @@ public class Teleop extends BaseOpMode {
         } else if (flowerDown) {
             requestedState = ControlState.FLOWER;
         } else if (intake) {
-            if (controlState == ControlState.FRONT) {
-                requestedState = (intakeClutch && !previousIntakeClutch)
-                        ? ControlState.BACK : ControlState.FRONT;
-            } else if (controlState == ControlState.BACK) {
-                requestedState = (intakeClutch && !previousIntakeClutch)
-                        ? ControlState.FRONT : ControlState.BACK;
-            } else if (forwardVelocity >= INTAKE_SPEED_THRESHOLD) {
+            if (forwardVelocity >= INTAKE_SPEED_THRESHOLD) {
                 requestedState = ControlState.FRONT;
             } else if (forwardVelocity <= -INTAKE_SPEED_THRESHOLD) {
                 requestedState = ControlState.BACK;
@@ -153,7 +146,6 @@ public class Teleop extends BaseOpMode {
 
         previousDpadUp = dpadUp;
         previousDpadDown = dpadDown;
-        previousIntakeClutch = intakeClutch;
 
         robot.shooter.setTargetRPM(targetRPM);
 

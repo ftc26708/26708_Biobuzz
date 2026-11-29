@@ -111,8 +111,8 @@ public class ControlCommands {
 
     public static Command intakeDecide(Intake intake, Transfer transfer, Flower flower) {
         return instant(() -> {
-            intake.setDeploymentFront(true);
-            intake.setDeploymentBack(true);
+            intake.frontDeployer.setPosition(0.42);
+            intake.backDeployer.setPosition(0.41);
             intake.intake(1);
             transfer.transfer(0);
             transfer.setBlockerOpen(false);
