@@ -10,12 +10,13 @@ import com.qualcomm.robotcore.util.Range;
  */
 public class Turret {
     public final DcMotorEx turret;
-    private static final double TICKS_PER_DEGREE = 133.0 / 66.0;
+    private static final double TICKS_PER_DEGREE = 133.0 / 60.0;
 
     public Turret(HardwareMap hardwareMap, String motorName, DcMotorEx.Direction direction) {
         this.turret = hardwareMap.get(DcMotorEx.class, motorName);
         this.turret.setDirection(direction);
         this.turret.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        this.turret.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
     }
 
     public void setDirection(DcMotorEx.Direction direction) {
