@@ -87,7 +87,7 @@ public class TurretCalibration extends BaseOpMode {
                 .requiring(robot.turret)
                 .until(() -> currentStep != CalibrationStep.STEP_2_PID_TUNING);
 
-        closestGoalCommand = TurretCommands.turnToClosestGoal(robot.turret, robot.drivetrain.follower)
+        closestGoalCommand = TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower)
                 .until(() -> currentStep != CalibrationStep.STEP_3_AIMING_AND_DRIVE);
     }
 

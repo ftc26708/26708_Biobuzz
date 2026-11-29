@@ -70,7 +70,7 @@ public class OneTipAuto extends BaseOpMode {
         );
 
         // Run shooting & park sequence while continuously aiming turret at closest goal
-        schedule(deadline(shootThenPark, TurretCommands.turnToClosestGoal(robot.turret, robot.drivetrain.follower)));
+        schedule(deadline(shootThenPark, TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower)));
     }
 
     @Override

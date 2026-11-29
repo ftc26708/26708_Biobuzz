@@ -49,7 +49,7 @@ public class Teleop extends BaseOpMode {
     @Override
     protected void onInit() {
         closestGoalCommand = TurretCommands
-                .turnToClosestGoal(robot.turret, robot.drivetrain.follower)
+                .goalAimingMacro(robot.turret, robot.drivetrain.follower)
                 .until(() -> zeroTurret);
 
         zeroTurretCommand = TurretCommands

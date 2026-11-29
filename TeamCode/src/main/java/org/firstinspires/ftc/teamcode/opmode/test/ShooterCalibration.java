@@ -30,7 +30,7 @@ public class ShooterCalibration extends BaseOpMode {
         robot.turret.resetEncoder();
         robot.turret.setPower(0.0);
 
-        turretTrackCommand = TurretCommands.turnToClosestGoal(robot.turret, robot.drivetrain.follower)
+        turretTrackCommand = TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower)
                 .until(() -> !tuningShot);
 
          robot.intake.setDeploymentFront(true);

@@ -7,6 +7,7 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsys.Turret;
 
 import java.util.function.DoubleSupplier;
@@ -23,6 +24,8 @@ public final class TurretCommands {
     // Turret pivot offset from robot center in inches (97.40138 mm forward)
     private static final double TURRET_FORWARD_OFFSET_IN = 97.40138 / 25.4;
     private static final double TURRET_LATERAL_OFFSET_IN = 0.0;
+    private static final double FIELD_SIZE = 141.5;
+    private static final double DEAD_ZONE = FIELD_SIZE * (1.0 / 3.0);
 
     private static final Pose GOAL_1 = new Pose(58, 54.67, 0);
     private static final Pose GOAL_2 = new Pose(58, 86.83, 0);
@@ -167,9 +170,13 @@ public final class TurretCommands {
      * @param follower Pedro Pathing Follower instance for live robot pose
      * @return Ivy command
      */
-    public static Command turnToClosestGoal(Turret turret, Follower follower) {
+    public static Command goalAimingMacro(Turret turret, Follower follower) {
         return turnToDynamicAngleClipped(turret, () -> {
             Pose turretPose = getTurretPose(follower.pose());
+
+            if (Math.abs(turretPose.y() - (FIELD_SIZE / 2.0)) < (DEAD_ZONE / 2.0)) {
+                return turret.getHeading();
+            }
 
             double dx1 = GOAL_1.x() - turretPose.x();
             double dy1 = GOAL_1.y() - turretPose.y();
@@ -182,9 +189,9 @@ public final class TurretCommands {
             double dx = (distSq1 <= distSq2) ? dx1 : dx2;
             double dy = (distSq1 <= distSq2) ? dy1 : dy2;
 
-            double fieldAngleRad = Math.atan2(dy, dx);
-            double relativeRad = fieldAngleRad - turretPose.heading();
-            return Math.toDegrees(Math.atan2(Math.sin(relativeRad), Math.cos(relativeRad)));
+            double angleToGoal = Math.atan2(dy, dx);
+            double relativeAngle = angleToGoal - turretPose.heading();
+            return Math.toDegrees(AngleUnit.RADIANS.normalize(relativeAngle));
         });
     }
 }
