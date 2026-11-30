@@ -48,6 +48,7 @@ public class OneTipAuto extends BaseOpMode {
     @Override
     protected void onStart() {
         robot.drivetrain.follower.setPose(START);
+        robot.turret.resetEncoder();
 
         Command shootThenPark = sequential(
                 // 1. Spin up shooter flywheel

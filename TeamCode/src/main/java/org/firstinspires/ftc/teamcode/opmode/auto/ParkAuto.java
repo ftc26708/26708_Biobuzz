@@ -38,6 +38,7 @@ public class ParkAuto extends BaseOpMode {
     @Override
     protected void onStart() {
         robot.drivetrain.follower.setPose(START);
+        robot.turret.resetEncoder();
 
         schedule(stopMechanisms());
         schedule(follow(robot.drivetrain.follower, parkPath));

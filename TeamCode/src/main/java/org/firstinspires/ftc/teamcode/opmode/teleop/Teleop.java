@@ -21,7 +21,7 @@ public class Teleop extends BaseOpMode {
     private static final double RPM_ADJUSTMENT = 25.0;
     private static final double MAX_RPM = 6000.0;
     private static final double MIN_RPM = 0.0;
-    private static final double INTAKE_SPEED_THRESHOLD = 15.0;
+    private static final double INTAKE_SPEED_THRESHOLD = 25.0;
 
     private static final Pose RELOC_POSE = PoseFactory.degrees().of(7.2, 70.75, 90);
 
@@ -36,6 +36,7 @@ public class Teleop extends BaseOpMode {
 
     private boolean previousFlowerButton = false;
     private boolean previousTurretButton = false;
+    private boolean previousTurretReset = false;
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
     private boolean previousRelocalize = false;
@@ -107,7 +108,9 @@ public class Teleop extends BaseOpMode {
         } else if (flowerDown) {
             requestedState = ControlState.FLOWER;
         } else if (intake) {
-            if (forwardVelocity >= INTAKE_SPEED_THRESHOLD) {
+            if (intakeClutch) {
+                requestedState = ControlState.DECIDE;
+            } else if (forwardVelocity >= INTAKE_SPEED_THRESHOLD) {
                 requestedState = ControlState.FRONT;
             } else if (forwardVelocity <= -INTAKE_SPEED_THRESHOLD) {
                 requestedState = ControlState.BACK;
@@ -131,6 +134,13 @@ public class Teleop extends BaseOpMode {
             );
         }
         previousTurretButton = turretButton;
+
+        // Turret reset
+        boolean turretReset = gamepad1.x;
+        if (turretReset && !previousTurretReset) {
+            robot.turret.resetEncoder();
+        }
+        previousTurretReset = turretReset;
 
         // Shooter RPM adjustment
         boolean dpadUp = gamepad1.dpad_up;
