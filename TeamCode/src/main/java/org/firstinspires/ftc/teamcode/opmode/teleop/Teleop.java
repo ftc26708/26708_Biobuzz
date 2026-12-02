@@ -205,6 +205,7 @@ public class Teleop extends BaseOpMode {
         previousDpadLeft = dpadLeft;
         previousDpadRight = dpadRight;
 
+        robot.shooter.setHoodAngle(targetAngle);
         robot.shooter.setTargetRPM(targetRPM);
 
         // Telemetry
