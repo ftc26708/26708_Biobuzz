@@ -102,7 +102,7 @@ public class TwoTipAuto extends BaseOpMode {
                         instant(() -> robot.shooter.setTargetRPM(SHOOT_RPM))
                 ),
                 waitMs(SPIN_UP_MS),
-                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower, robot.shooter),
+                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakePause(robot.intake, robot.transfer, robot.flower),
 
@@ -121,7 +121,7 @@ public class TwoTipAuto extends BaseOpMode {
                         instant(() -> robot.shooter.setTargetRPM(SHOOT_RPM))
                 ),
                 waitMs(SPIN_UP_MS),
-                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower, robot.shooter),
+                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower),
                 waitMs(SHOOT_TIME_MS),
 
                 // 5. Retract both intakes (front & back), stop mechanisms & follow park path
@@ -130,7 +130,7 @@ public class TwoTipAuto extends BaseOpMode {
         );
 
         // Schedule autonomous sequence while continuously tracking closest goal with turret
-        schedule(deadline(twoTipSequence, TurretCommands.turnToClosestGoal(robot.turret, robot.drivetrain.follower)));
+        schedule(deadline(twoTipSequence, TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower)));
     }
 
     @Override
