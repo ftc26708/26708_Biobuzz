@@ -6,10 +6,8 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
-import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.cmd.ControlCommands;
 import org.firstinspires.ftc.teamcode.cmd.TurretCommands;
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
@@ -28,7 +26,8 @@ public class Teleop extends BaseOpMode {
     private static final double MIN_ANGLE = 55.0;
     private static final double INTAKE_SPEED_THRESHOLD = 25.0;
 
-    private static final Pose RELOC_POSE = PoseFactory.degrees().of(7.2, 70.75, 90);
+    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(59.75, 134.25, 90);
+    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(81.75, 7.25, -90);
 
     private enum ControlState {
         PAUSED, DECIDE, FRONT, BACK, FLOWER, TRANSFER, THROUGH
@@ -42,12 +41,14 @@ public class Teleop extends BaseOpMode {
 
     private boolean previousFlowerButton = false;
     private boolean previousTurretButton = false;
-    private boolean previousTurretReset = false;
+    private boolean previousTurretLeft = false;
+    private boolean previousTurretRight = false;
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
     private boolean previousDpadLeft = false;
     private boolean previousDpadRight = false;
-    private boolean previousRelocalize = false;
+    private boolean previousRelocalizeLeft = false;
+    private boolean previousRelocalizeRight = false;
 
     private ControlState controlState = null;
 
@@ -84,11 +85,19 @@ public class Teleop extends BaseOpMode {
         robot.drivetrain.follower.manual(drivePowers);
 
         // Relocalize
-        boolean relocalize = gamepad1.y;
-        if (relocalize && !previousRelocalize) {
-            robot.drivetrain.follower.setPose(RELOC_POSE);
+        boolean relocalizeLeft = gamepad1.x;
+        boolean relocalizeRight = gamepad1.b;
+
+        if (relocalizeLeft && !previousRelocalizeLeft) {
+            robot.drivetrain.follower.setPose(LEFT_RELOC_POSE);
         }
-        previousRelocalize = relocalize;
+        previousRelocalizeLeft = relocalizeLeft;
+
+        if (relocalizeRight && !previousRelocalizeRight) {
+            robot.drivetrain.follower.setPose(RIGHT_RELOC_POSE);
+        }
+        previousRelocalizeRight = relocalizeRight;
+
 
         // Intake direction selection
         boolean intake = gamepad1.left_trigger > 0.1;
@@ -134,7 +143,7 @@ public class Teleop extends BaseOpMode {
         }
 
         // Turret toggle
-        boolean turretButton = gamepad1.b;
+        boolean turretButton = gamepad1.a;
         if (turretButton && !previousTurretButton) {
             zeroTurret = !zeroTurret;
             Scheduler.schedule(
@@ -143,12 +152,29 @@ public class Teleop extends BaseOpMode {
         }
         previousTurretButton = turretButton;
 
-        // Turret reset
-        boolean turretReset = gamepad1.x;
-        if (turretReset && !previousTurretReset) {
-            robot.turret.resetEncoder();
+        // Turret offset
+        boolean turretLeft = gamepad1.back;
+        boolean turretRight = gamepad1.start;
+        boolean multiplier = gamepad1.y;
+
+        if (turretLeft && !previousTurretLeft) {
+            if (multiplier) {
+                robot.turret.degreesOffset += 1.0;
+            } else {
+                robot.turret.degreesOffset += 10.0;
+            }
         }
-        previousTurretReset = turretReset;
+
+        if (turretRight && !previousTurretRight) {
+            if (multiplier) {
+                robot.turret.degreesOffset -= 1.0;
+            } else {
+                robot.turret.degreesOffset -= 10.0;
+            }
+        }
+
+        previousTurretLeft = turretLeft;
+        previousTurretRight = turretRight;
 
         // Shooter RPM adjustment
         boolean dpadUp = gamepad1.dpad_up;

@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.util.Range;
  */
 public class Turret {
     public final DcMotorEx turret;
+    public double degreesOffset = 0.0;
     private static final double TICKS_PER_DEGREE = 133.0 / 60.0;
 
     public Turret(HardwareMap hardwareMap, String motorName, DcMotorEx.Direction direction) {
@@ -47,7 +48,7 @@ public class Turret {
      * @return turret heading in degrees
      */
     public double getHeading() {
-        return getTicks() / TICKS_PER_DEGREE;
+        return getTicks() / TICKS_PER_DEGREE + degreesOffset;
     }
 
     /**
