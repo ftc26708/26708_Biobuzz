@@ -21,6 +21,11 @@ public class Teleop extends BaseOpMode {
     private static final double RPM_ADJUSTMENT = 25.0;
     private static final double MAX_RPM = 6000.0;
     private static final double MIN_RPM = 0.0;
+
+    private static final double STARTING_ANGLE = 55.0;
+    private static final double ANGLE_ADJUSTMENT = 1.0;
+    private static final double MAX_ANGLE = 90.0;
+    private static final double MIN_ANGLE = 55.0;
     private static final double INTAKE_SPEED_THRESHOLD = 25.0;
 
     private static final Pose RELOC_POSE = PoseFactory.degrees().of(7.2, 70.75, 90);
@@ -30,6 +35,7 @@ public class Teleop extends BaseOpMode {
     }
 
     private double targetRPM = STARTING_RPM;
+    private double targetAngle = STARTING_ANGLE;
 
     private boolean flowerDown = false;
     private boolean zeroTurret = false;
@@ -39,6 +45,8 @@ public class Teleop extends BaseOpMode {
     private boolean previousTurretReset = false;
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
+    private boolean previousDpadLeft = false;
+    private boolean previousDpadRight = false;
     private boolean previousRelocalize = false;
 
     private ControlState controlState = null;
@@ -146,6 +154,10 @@ public class Teleop extends BaseOpMode {
         boolean dpadUp = gamepad1.dpad_up;
         boolean dpadDown = gamepad1.dpad_down;
 
+        // Hood angle adjustment
+        boolean dpadLeft = gamepad1.dpad_left;
+        boolean dpadRight = gamepad1.dpad_right;
+
         if (dpadUp && !previousDpadUp) {
             targetRPM = Math.min(targetRPM + RPM_ADJUSTMENT, MAX_RPM);
         }
@@ -154,8 +166,18 @@ public class Teleop extends BaseOpMode {
             targetRPM = Math.max(targetRPM - RPM_ADJUSTMENT, MIN_RPM);
         }
 
+        if (dpadLeft && !previousDpadLeft) {
+            targetAngle = Math.min(targetAngle + ANGLE_ADJUSTMENT, MAX_ANGLE);
+        }
+
+        if (dpadRight && !previousDpadRight) {
+            targetAngle = Math.max(targetAngle - ANGLE_ADJUSTMENT, MIN_ANGLE);
+        }
+
         previousDpadUp = dpadUp;
         previousDpadDown = dpadDown;
+        previousDpadLeft = dpadLeft;
+        previousDpadRight = dpadRight;
 
         robot.shooter.setTargetRPM(targetRPM);
 
@@ -163,19 +185,11 @@ public class Teleop extends BaseOpMode {
         telemetry.addData("Forward Velocity", "%.2f in/s", forwardVelocity);
         telemetry.addData("Control State", controlState);
         telemetry.addData("Target RPM", targetRPM);
+        telemetry.addData("Target Angle", targetAngle);
         telemetry.addData("Turret Mode",
                 zeroTurret ? "Fixed Right" : "Tracking Goal");
         telemetry.addData("Turret Heading", robot.turret.getHeading());
         telemetry.addData("Flower", flowerDown);
-
-        // Motor current draw
-        telemetry.addLine("CURRENT DRAWS");
-        Mecanum mecanum = (Mecanum) robot.drivetrain.follower.drivetrain;
-        telemetry.addData("Drivetrain", mecanum.currentAmps());
-        telemetry.addData("Intake", robot.intake.intake.getCurrent(CurrentUnit.AMPS));
-        telemetry.addData("Transfer", robot.transfer.transfer.getCurrent(CurrentUnit.AMPS));
-        telemetry.addData("Shooter", robot.shooter.shooter.getCurrent(CurrentUnit.AMPS));
-        telemetry.addData("Turret", robot.turret.turret.getCurrent(CurrentUnit.AMPS));
         telemetry.update();
     }
 
