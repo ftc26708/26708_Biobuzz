@@ -194,4 +194,21 @@ public final class TurretCommands {
             return Math.toDegrees(AngleUnit.RADIANS.normalize(relativeAngle));
         });
     }
+
+    public static double distanceToGoal(Turret turret, Follower follower) {
+        Pose turretPose = getTurretPose(follower.pose());
+
+        double dx1 = GOAL_1.x() - turretPose.x();
+        double dy1 = GOAL_1.y() - turretPose.y();
+        double distSq1 = dx1 * dx1 + dy1 * dy1;
+
+        double dx2 = GOAL_2.x() - turretPose.x();
+        double dy2 = GOAL_2.y() - turretPose.y();
+        double distSq2 = dx2 * dx2 + dy2 * dy2;
+
+        double dx = (distSq1 <= distSq2) ? dx1 : dx2;
+        double dy = (distSq1 <= distSq2) ? dy1 : dy2;
+
+        return Math.sqrt(dx * dx + dy * dy);
+    }
 }

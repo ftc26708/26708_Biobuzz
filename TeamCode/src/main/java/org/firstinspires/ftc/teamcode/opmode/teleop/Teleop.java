@@ -45,8 +45,8 @@ public class Teleop extends BaseOpMode {
     private boolean previousTurretRight = false;
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
-    private boolean previousDpadLeft = false;
-    private boolean previousDpadRight = false;
+    private boolean previousBack = false;
+    private boolean previousStart = false;
     private boolean previousRelocalizeLeft = false;
     private boolean previousRelocalizeRight = false;
 
@@ -69,6 +69,7 @@ public class Teleop extends BaseOpMode {
     @Override
     protected void onStart() {
         robot.shooter.setTargetRPM(targetRPM);
+        setControlState(ControlState.PAUSED);
         Scheduler.schedule(closestGoalCommand);
     }
 
@@ -153,8 +154,8 @@ public class Teleop extends BaseOpMode {
         previousTurretButton = turretButton;
 
         // Turret offset
-        boolean turretLeft = gamepad1.back;
-        boolean turretRight = gamepad1.start;
+        boolean turretLeft = gamepad1.dpad_left;
+        boolean turretRight = gamepad1.dpad_right;
         boolean multiplier = gamepad1.y;
 
         if (turretLeft && !previousTurretLeft) {
@@ -181,8 +182,8 @@ public class Teleop extends BaseOpMode {
         boolean dpadDown = gamepad1.dpad_down;
 
         // Hood angle adjustment
-        boolean dpadLeft = gamepad1.dpad_left;
-        boolean dpadRight = gamepad1.dpad_right;
+        boolean back = gamepad1.back;
+        boolean start = gamepad1.start;
 
         if (dpadUp && !previousDpadUp) {
             targetRPM = Math.min(targetRPM + RPM_ADJUSTMENT, MAX_RPM);
@@ -192,24 +193,26 @@ public class Teleop extends BaseOpMode {
             targetRPM = Math.max(targetRPM - RPM_ADJUSTMENT, MIN_RPM);
         }
 
-        if (dpadLeft && !previousDpadLeft) {
+        if (back && !previousBack) {
             targetAngle = Math.min(targetAngle + ANGLE_ADJUSTMENT, MAX_ANGLE);
         }
 
-        if (dpadRight && !previousDpadRight) {
+        if (start && !previousStart) {
             targetAngle = Math.max(targetAngle - ANGLE_ADJUSTMENT, MIN_ANGLE);
         }
 
         previousDpadUp = dpadUp;
         previousDpadDown = dpadDown;
-        previousDpadLeft = dpadLeft;
-        previousDpadRight = dpadRight;
+        previousBack = back;
+        previousStart = start;
 
         robot.shooter.setHoodAngle(targetAngle);
         robot.shooter.setTargetRPM(targetRPM);
 
         // Telemetry
         telemetry.addData("Forward Velocity", "%.2f in/s", forwardVelocity);
+        telemetry.addData("Distance to Goal", "%.2f in",
+                TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower));
         telemetry.addData("Control State", controlState);
         telemetry.addData("Target RPM", targetRPM);
         telemetry.addData("Target Angle", targetAngle);
