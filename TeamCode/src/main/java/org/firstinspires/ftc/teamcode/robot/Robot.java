@@ -37,7 +37,7 @@ public class Robot {
                 : new Drivetrain(hardwareMap);
 
         intake = new Intake(hardwareMap, "intake", "frontDeployer", "backDeployer",
-                DcMotorEx.Direction.FORWARD, 0.47, 0.605, 0.46, 0.595);
+                DcMotorEx.Direction.FORWARD, 0.47, 0.605, 0.365, 0.5);
         transfer = new Transfer(hardwareMap, "transfer", "blocker",
                 DcMotorEx.Direction.FORWARD, 0.55, 0.675);
         flower = new Flower(hardwareMap, "flower", 0.2, 0.6);

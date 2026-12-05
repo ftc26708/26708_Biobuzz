@@ -58,7 +58,7 @@ public class OneTipAuto extends BaseOpMode {
                 waitMs(SPIN_UP_MS),
 
                 // 3. Run transfer & intake to shoot elements
-                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower, robot.shooter),
+                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower),
 
                 // 4. Hold transfer/intake to shoot for specified duration
                 waitMs(SHOOT_TIME_MS),

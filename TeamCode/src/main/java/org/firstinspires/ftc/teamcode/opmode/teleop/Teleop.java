@@ -26,8 +26,8 @@ public class Teleop extends BaseOpMode {
     private static final double MIN_ANGLE = 55.0;
     private static final double INTAKE_SPEED_THRESHOLD = 25.0;
 
-    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(59.75, 134.25, 90);
-    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(81.75, 7.25, -90);
+    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 134.25, 90);
+    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.25, -90);
 
     private enum ControlState {
         PAUSED, DECIDE, FRONT, BACK, FLOWER, TRANSFER, THROUGH
