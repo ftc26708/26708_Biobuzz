@@ -1,10 +1,14 @@
 package org.firstinspires.ftc.teamcode.opmode;
 
 import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.parallel;
+
+import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.cmd.ControlCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
 import java.util.List;
@@ -62,7 +66,9 @@ public class BaseOpMode extends OpMode {
     @Override
     public final void stop() {
         clearBulkCache();
+        Scheduler.schedule(stopMechanisms());
         onStop();
+        Scheduler.execute();
     }
 
     /**
@@ -114,4 +120,14 @@ public class BaseOpMode extends OpMode {
      * Called once on stop.
      */
     protected void onStop() {}
+
+    protected Command stopMechanisms() {
+        return parallel(
+                ControlCommands.intakeStop(robot.intake, robot.transfer, robot.flower),
+                instant(() -> {
+                    robot.turret.setPower(0.0);
+                    robot.shooter.setTargetRPM(0.0);
+                }).requiring(robot.intake, robot.transfer, robot.turret, robot.shooter, robot.flower)
+        );
+    }
 }

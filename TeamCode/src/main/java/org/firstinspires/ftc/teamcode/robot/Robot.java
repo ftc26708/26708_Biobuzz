@@ -7,67 +7,58 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.subsys.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsys.Flower;
 import org.firstinspires.ftc.teamcode.subsys.Intake;
+import org.firstinspires.ftc.teamcode.subsys.Shooter;
 import org.firstinspires.ftc.teamcode.subsys.Transfer;
+import org.firstinspires.ftc.teamcode.subsys.Turret;
 
 /**
- * Robot container class that manages the life cycle and composition of all subsystems.
+ * Composes and owns the robot's subsystems.
+ *
+ * <p>This class provides a single access point to the robot's hardware
+ * abstractions while keeping subsystems isolated from one another.
  */
 public class Robot {
     public final Drivetrain drivetrain;
+    public final Turret turret;
+    public final Shooter shooter;
     public final Intake intake;
     public final Transfer transfer;
     public final Flower flower;
 
-    // Initializes subsystems and restores the robot's last known field position
-    public Robot(HardwareMap hardwareMap) {
-        drivetrain = new Drivetrain(hardwareMap);
-        intake = new Intake(hardwareMap,
-                "intake",
-                "frontDeployer",
-                "backDeployer",
-                DcMotorEx.Direction.FORWARD,
-                0.35,
-                0.54,
-                0.41,
-                0.67);
-        transfer = new Transfer(hardwareMap,
-                "transfer",
-                "blocker",
-                DcMotorEx.Direction.REVERSE,
-                0.5,
-                0.0);
-        flower = new Flower(hardwareMap,
-                "flower",
-                0.25,
-                0.6);
-    }
-
-    // Initializes subsystems with a specific starting location on the field
+    /**
+     * Master constructor: all other overloads chain into this one.
+     *
+     * @param hardwareMap FTC hardware map used to initialize robot hardware
+     * @param startPose   initial field pose of the robot, or null for continued localization from previous OpMode
+     */
     public Robot(HardwareMap hardwareMap, Pose startPose) {
-        drivetrain = new Drivetrain(hardwareMap, startPose);
-        intake = new Intake(hardwareMap,
-                "intake",
-                "frontDeployer",
-                "backDeployer",
-                DcMotorEx.Direction.REVERSE,
-                0.37,
-                0.67,
-                0.37,
-                0.67);
-        transfer = new Transfer(hardwareMap,
-                "transfer",
-                "blocker",
-                DcMotorEx.Direction.REVERSE,
-                0.4,
-                0.6);
-        flower = new Flower(hardwareMap,
-                "flower",
-                0.4,
-                0.6);
+        drivetrain = (startPose != null)
+                ? new Drivetrain(hardwareMap, startPose)
+                : new Drivetrain(hardwareMap);
+
+        intake = new Intake(hardwareMap, "intake", "frontDeployer", "backDeployer",
+                DcMotorEx.Direction.FORWARD, 0.57, 0.685, 0.38, 0.515);
+        transfer = new Transfer(hardwareMap, "transfer", "blocker",
+                DcMotorEx.Direction.FORWARD, 0.55, 0.675);
+        flower = new Flower(hardwareMap, "flower", 0.2, 0.6);
+        turret = new Turret(hardwareMap, "turret", DcMotorEx.Direction.FORWARD);
+        shooter = new Shooter(hardwareMap, "shooter", "hood", DcMotorEx.Direction.FORWARD, 1.0);
     }
 
-    // Runs the periodic update loop for every subsystem
+    /**
+     * Creates the robot using the drivetrain's continued localization from previous OpMode.
+     *
+     * @param hardwareMap FTC hardware map used to initialize robot hardware
+     */
+    public Robot(HardwareMap hardwareMap) {
+        this(hardwareMap, null);
+    }
+
+    /**
+     * Updates every subsystem once per scheduler cycle.
+     */
     public void periodic() {
         drivetrain.periodic();
+        shooter.periodic();
     }
 }
