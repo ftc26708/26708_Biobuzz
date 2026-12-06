@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.opmode.teleop;
 
 import com.pedropathing.api.PoseFactory;
@@ -16,14 +17,17 @@ import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 public class Teleop extends BaseOpMode {
 
     private static final double RPM_ADJUSTMENT = 25.0;
-    private static final double ANGLE_ADJUSTMENT = 8.1818;
-    private static final double INTAKE_SPEED_THRESHOLD = 20.0;
+    private static final double ANGLE_ADJUSTMENT = 8.1818/4.0;
+    private static final double INTAKE_DEADBAND = 0.1;
+    private static final long SWITCH_DELAY_NS = 1_000_000_000L;
 
     private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 134.25, 90);
     private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.25, -90);
 
     private enum ControlState {
-        PAUSED, DECIDE, FRONT, BACK, FLOWER, TRANSFER, THROUGH
+        PAUSED, PRIMING, FRONT, BACK,
+        TRANSITION_FRONT, TRANSITION_BACK,
+        FLOWER, TRANSFER, THROUGH
     }
 
     private double rpmOffset;
@@ -44,6 +48,7 @@ public class Teleop extends BaseOpMode {
     private boolean previousRelocalizeRight = false;
 
     private ControlState controlState = null;
+    private long transitionStart;
 
     private Command closestGoalCommand;
     private Command zeroTurretCommand;
@@ -91,11 +96,16 @@ public class Teleop extends BaseOpMode {
         }
         previousRelocalizeRight = relocalizeRight;
 
-
         // Intake direction selection
         boolean intake = gamepad1.left_trigger > 0.1;
         boolean intakeClutch = gamepad1.left_bumper;
-        double forwardVelocity = robot.drivetrain.follower.twist().vx;
+
+        double heading = robot.drivetrain.follower.pose().heading();
+
+        // Convert field-centric stick input into robot-relative forward input
+        double robotForwardInput =
+                -gamepad1.left_stick_y * Math.cos(heading)
+                        -gamepad1.left_stick_x * Math.sin(heading);
 
         // Flower toggle
         boolean flowerButton = gamepad1.right_bumper;
@@ -119,13 +129,9 @@ public class Teleop extends BaseOpMode {
             requestedState = ControlState.FLOWER;
         } else if (intake) {
             if (intakeClutch) {
-                requestedState = ControlState.DECIDE;
-            } else if (forwardVelocity >= INTAKE_SPEED_THRESHOLD) {
-                requestedState = ControlState.FRONT;
-            } else if (forwardVelocity <= -INTAKE_SPEED_THRESHOLD) {
-                requestedState = ControlState.BACK;
+                requestedState = ControlState.PRIMING;
             } else {
-                requestedState = ControlState.DECIDE;
+                requestedState = updateIntakeDirection(robotForwardInput);
             }
         } else {
             requestedState = ControlState.PAUSED;
@@ -208,7 +214,7 @@ public class Teleop extends BaseOpMode {
         robot.shooter.setTargetRPM(targetRPM + rpmOffset);
 
         // Telemetry
-        telemetry.addData("Forward Velocity", "%.2f in/s", forwardVelocity);
+        telemetry.addData("Robot Forward Input", "%.2f", robotForwardInput);
         telemetry.addData("Distance to Goal", "%.2f in",
                 TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower));
         telemetry.addData("Control State", controlState);
@@ -219,6 +225,71 @@ public class Teleop extends BaseOpMode {
         telemetry.addData("Turret Heading", robot.turret.getHeading());
         telemetry.addData("Flower", flowerDown);
         telemetry.update();
+    }
+
+
+    private ControlState updateIntakeDirection(double input) {
+        ControlState requested = null;
+
+        if (input > INTAKE_DEADBAND) {
+            requested = ControlState.FRONT;
+        } else if (input < -INTAKE_DEADBAND) {
+            requested = ControlState.BACK;
+        }
+
+        boolean transitioning =
+                controlState == ControlState.TRANSITION_FRONT
+                        || controlState == ControlState.TRANSITION_BACK;
+
+        // No direction established during this intake press
+        if (controlState != ControlState.FRONT
+                && controlState != ControlState.BACK
+                && !transitioning) {
+            return requested == null ? ControlState.PRIMING : requested;
+        }
+
+        // Recover the original direction if currently transitioning
+        ControlState original = transitioning
+                ? (controlState == ControlState.TRANSITION_FRONT
+                   ? ControlState.BACK : ControlState.FRONT)
+                : controlState;
+
+        // Neutral: retain current state and let the timer continue
+        if (requested == null) {
+            return finishTransition();
+        }
+
+        // Driver returned to original direction: cancel transition
+        if (requested == original) {
+            return original;
+        }
+
+        ControlState transition = original == ControlState.FRONT
+                ? ControlState.TRANSITION_BACK
+                : ControlState.TRANSITION_FRONT;
+
+        // Start timer only when entering a new transition
+        if (!transitioning) {
+            transitionStart = System.nanoTime();
+            return transition;
+        }
+
+        return finishTransition();
+    }
+
+    private ControlState finishTransition() {
+        if (controlState != ControlState.TRANSITION_FRONT
+                && controlState != ControlState.TRANSITION_BACK) {
+            return controlState;
+        }
+
+        if (System.nanoTime() - transitionStart < SWITCH_DELAY_NS) {
+            return controlState;
+        }
+
+        return controlState == ControlState.TRANSITION_FRONT
+                ? ControlState.FRONT
+                : ControlState.BACK;
     }
 
     private void setControlState(ControlState state) {
@@ -234,8 +305,8 @@ public class Teleop extends BaseOpMode {
                         robot.intake, robot.transfer, robot.flower));
                 break;
 
-            case DECIDE:
-                Scheduler.schedule(ControlCommands.intakeDecide(
+            case PRIMING:
+                Scheduler.schedule(ControlCommands.intakePrime(
                         robot.intake, robot.transfer, robot.flower));
                 break;
 
@@ -246,6 +317,16 @@ public class Teleop extends BaseOpMode {
 
             case BACK:
                 Scheduler.schedule(ControlCommands.intakeBack(
+                        robot.intake, robot.transfer, robot.flower));
+                break;
+
+            case TRANSITION_FRONT:
+                Scheduler.schedule(ControlCommands.intakeTransitionFront(
+                        robot.intake, robot.transfer, robot.flower));
+                break;
+
+            case TRANSITION_BACK:
+                Scheduler.schedule(ControlCommands.intakeTransitionBack(
                         robot.intake, robot.transfer, robot.flower));
                 break;
 
