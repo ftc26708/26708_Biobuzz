@@ -15,16 +15,9 @@ import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 @TeleOp(name = "TeleOp")
 public class Teleop extends BaseOpMode {
 
-    private static final double STARTING_RPM = 2150.0;
     private static final double RPM_ADJUSTMENT = 25.0;
-    private static final double MAX_RPM = 6000.0;
-    private static final double MIN_RPM = 0.0;
-
-    private static final double STARTING_ANGLE = 55.0;
-    private static final double ANGLE_ADJUSTMENT = 1.0;
-    private static final double MAX_ANGLE = 90.0;
-    private static final double MIN_ANGLE = 55.0;
-    private static final double INTAKE_SPEED_THRESHOLD = 25.0;
+    private static final double ANGLE_ADJUSTMENT = 8.1818;
+    private static final double INTAKE_SPEED_THRESHOLD = 20.0;
 
     private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 134.25, 90);
     private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.25, -90);
@@ -33,8 +26,8 @@ public class Teleop extends BaseOpMode {
         PAUSED, DECIDE, FRONT, BACK, FLOWER, TRANSFER, THROUGH
     }
 
-    private double targetRPM = STARTING_RPM;
-    private double targetAngle = STARTING_ANGLE;
+    private double rpmOffset;
+    private double angleOffset;
 
     private boolean flowerDown = false;
     private boolean zeroTurret = false;
@@ -68,7 +61,6 @@ public class Teleop extends BaseOpMode {
 
     @Override
     protected void onStart() {
-        robot.shooter.setTargetRPM(targetRPM);
         setControlState(ControlState.PAUSED);
         Scheduler.schedule(closestGoalCommand);
     }
@@ -160,17 +152,17 @@ public class Teleop extends BaseOpMode {
 
         if (turretLeft && !previousTurretLeft) {
             if (multiplier) {
-                robot.turret.degreesOffset += 1.0;
+                robot.turret.degreesOffset += 15.0;
             } else {
-                robot.turret.degreesOffset += 10.0;
+                robot.turret.degreesOffset += 1.0;
             }
         }
 
         if (turretRight && !previousTurretRight) {
             if (multiplier) {
-                robot.turret.degreesOffset -= 1.0;
+                robot.turret.degreesOffset -= 15.0;
             } else {
-                robot.turret.degreesOffset -= 10.0;
+                robot.turret.degreesOffset -= 1.0;
             }
         }
 
@@ -185,20 +177,26 @@ public class Teleop extends BaseOpMode {
         boolean back = gamepad1.back;
         boolean start = gamepad1.start;
 
+        double targetRPM = robot.shooter.requiredRpmAndAngle(
+                TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower))[0];
+
         if (dpadUp && !previousDpadUp) {
-            targetRPM = Math.min(targetRPM + RPM_ADJUSTMENT, MAX_RPM);
+            rpmOffset += RPM_ADJUSTMENT;
         }
 
         if (dpadDown && !previousDpadDown) {
-            targetRPM = Math.max(targetRPM - RPM_ADJUSTMENT, MIN_RPM);
+            rpmOffset -= RPM_ADJUSTMENT;
         }
 
+        double targetAngle = robot.shooter.requiredRpmAndAngle(
+                TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower))[1];
+
         if (back && !previousBack) {
-            targetAngle = Math.min(targetAngle + ANGLE_ADJUSTMENT, MAX_ANGLE);
+            angleOffset -= ANGLE_ADJUSTMENT;
         }
 
         if (start && !previousStart) {
-            targetAngle = Math.max(targetAngle - ANGLE_ADJUSTMENT, MIN_ANGLE);
+            angleOffset += ANGLE_ADJUSTMENT;
         }
 
         previousDpadUp = dpadUp;
@@ -206,8 +204,8 @@ public class Teleop extends BaseOpMode {
         previousBack = back;
         previousStart = start;
 
-        robot.shooter.setHoodAngle(targetAngle);
-        robot.shooter.setTargetRPM(targetRPM);
+        robot.shooter.setHoodAngle(targetAngle + angleOffset);
+        robot.shooter.setTargetRPM(targetRPM + rpmOffset);
 
         // Telemetry
         telemetry.addData("Forward Velocity", "%.2f in/s", forwardVelocity);
