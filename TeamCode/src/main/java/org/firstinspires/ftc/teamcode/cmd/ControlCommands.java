@@ -12,121 +12,146 @@ import org.firstinspires.ftc.teamcode.subsys.Intake;
 import org.firstinspires.ftc.teamcode.subsys.Transfer;
 
 public class ControlCommands {
-    private ControlCommands() {
-    }
 
-    public static Command intakeFront(Intake intake, Transfer transfer, Flower flower) {
+    private ControlCommands() {}
+
+    public static Command intakePrime(Intake i, Transfer t, Flower f) {
         return instant(() -> {
-            intake.setDeploymentFront(true);
-            intake.setDeploymentBack(false);
-            intake.intake(1);
-            transfer.transfer(-0.75);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(false);
-        }).requiring(intake, transfer, flower);
+            i.setDeploymentFront(true);
+            i.setDeploymentBack(true);
+            i.intake(1);
+            t.transfer(0);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
     }
 
-    public static Command intakeBack(Intake intake, Transfer transfer, Flower flower) {
+    public static Command intakeFront(Intake i, Transfer t, Flower f) {
         return instant(() -> {
-            intake.setDeploymentFront(false);
-            intake.setDeploymentBack(true);
-            intake.intake(1);
-            transfer.transfer(1);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(false);
-        }).requiring(intake, transfer, flower);
+            i.setDeploymentFront(true);
+            i.setDeploymentBack(false);
+            i.intake(1);
+            t.transfer(-0.5);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
     }
 
-    public static Command intakeFlower(Intake intake, Transfer transfer, Flower flower) {
+    public static Command intakeBack(Intake i, Transfer t, Flower f) {
         return instant(() -> {
-            intake.setDeploymentFront(false);
-            intake.setDeploymentBack(true);
-            intake.intake(1);
-            transfer.transfer(1);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(true);
-        }).requiring(intake, transfer, flower);
+            i.setDeploymentFront(false);
+            i.setDeploymentBack(true);
+            i.intake(1);
+            t.transfer(1);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
     }
 
-    public static Command transfer(Intake intake, Transfer transfer, Flower flower) {
+    public static Command intakeTransitionFront(Intake i, Transfer t, Flower f) {
+        return instant(() -> {
+            i.setDeploymentFront(true);
+            i.setDeploymentBack(true);
+            i.intake(1);
+            t.transfer(-0.5);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
+    }
+
+    public static Command intakeTransitionBack(Intake i, Transfer t, Flower f) {
+        return instant(() -> {
+            i.setDeploymentFront(true);
+            i.setDeploymentBack(true);
+            i.intake(1);
+            t.transfer(1);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
+    }
+
+    public static Command intakeFlower(Intake i, Transfer t, Flower f) {
+        return instant(() -> {
+            i.setDeploymentFront(false);
+            i.setDeploymentBack(true);
+            i.intake(1);
+            t.transfer(1);
+            t.setBlockerOpen(false);
+            f.setDeployment(true);
+        }).requiring(i, t, f);
+    }
+
+    public static Command transfer(Intake i, Transfer t, Flower f) {
         return sequential(
                 instant(() -> {
-                    transfer.setBlockerOpen(true);
-                    transfer.transfer.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-                    transfer.transfer.setTargetPosition(0);
-                    transfer.transfer.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-                    transfer.transfer(1);
-                    transfer.transfer.setTargetPosition(-20);
+                    t.setBlockerOpen(true);
+                    t.transfer.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+                    t.transfer.setTargetPosition(0);
+                    t.transfer.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                    t.transfer(1);
+                    t.transfer.setTargetPosition(-20);
                 }),
                 waitMs(300),
                 instant(() -> {
-                    transfer.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                    intake.setDeploymentFront(false);
-                    intake.setDeploymentBack(false);
-                    intake.intake(1);
-                    transfer.transfer(1);
-                    transfer.setBlockerOpen(true);
-                    flower.setDeployment(false);
-                })).requiring(intake, transfer, flower)
-                   .setEnd((endCondition) ->
-                           transfer.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER)
-                   );
-    }
-
-    public static Command passThrough(Intake intake, Transfer transfer, Flower flower) {
-        return sequential(
-                instant(() -> {
-                    transfer.setBlockerOpen(true);
-                    transfer.transfer.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-                    transfer.transfer.setTargetPosition(0);
-                    transfer.transfer.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-                    transfer.transfer(1);
-                    transfer.transfer.setTargetPosition(-20);
-                }),
-                waitMs(300),
-                instant(() -> {
-                    transfer.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                    intake.setDeploymentFront(true);
-                    intake.setDeploymentBack(true);
-                    intake.intake(1);
-                    transfer.transfer(1);
-                    transfer.setBlockerOpen(true);
-                    flower.setDeployment(false);
-                })).requiring(intake, transfer, flower)
-                .setEnd((endCondition) ->
-                    transfer.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER)
+                    t.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                    i.setDeploymentFront(false);
+                    i.setDeploymentBack(false);
+                    i.intake(1);
+                    t.transfer(1);
+                    t.setBlockerOpen(true);
+                    f.setDeployment(false);
+                })
+        ).requiring(i, t, f)
+                .setEnd(end ->
+                        t.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER)
                 );
     }
 
-    public static Command intakePause(Intake intake, Transfer transfer, Flower flower) {
-        return instant(() -> {
-            intake.setDeploymentFront(false);
-            intake.setDeploymentBack(false);
-            intake.intake(0);
-            transfer.transfer(0);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(false);
-        }).requiring(intake, transfer, flower);
+    public static Command passThrough(Intake i, Transfer t, Flower f) {
+        return sequential(
+                instant(() -> {
+                    t.setBlockerOpen(true);
+                    t.transfer.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+                    t.transfer.setTargetPosition(0);
+                    t.transfer.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                    t.transfer(1);
+                    t.transfer.setTargetPosition(-20);
+                }),
+                waitMs(300),
+                instant(() -> {
+                    t.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                    i.setDeploymentFront(true);
+                    i.setDeploymentBack(true);
+                    i.intake(1);
+                    t.transfer(1);
+                    t.setBlockerOpen(true);
+                    f.setDeployment(false);
+                })
+        ).requiring(i, t, f)
+                .setEnd(end ->
+                        t.transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER)
+                );
     }
 
-    public static Command intakeDecide(Intake intake, Transfer transfer, Flower flower) {
+    public static Command intakePause(Intake i, Transfer t, Flower f) {
         return instant(() -> {
-            intake.setDeploymentFront(true);
-            intake.setDeploymentBack(true);
-            intake.intake(1);
-            transfer.transfer(0);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(false);
-        }).requiring(intake, transfer, flower);
+            i.setDeploymentFront(false);
+            i.setDeploymentBack(false);
+            i.intake(0);
+            t.transfer(0);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
     }
-    public static Command intakeStop(Intake intake, Transfer transfer, Flower flower) {
+
+    public static Command intakeStop(Intake i, Transfer t, Flower f) {
         return instant(() -> {
-            intake.frontDeployer.setPosition(0.72);
-            intake.backDeployer.setPosition(0.71);
-            intake.intake(0);
-            transfer.transfer(0);
-            transfer.setBlockerOpen(false);
-            flower.setDeployment(false);
-        }).requiring(intake, transfer, flower);
+            i.frontDeployer.setPosition(0.82);
+            i.backDeployer.setPosition(0.725);
+            i.intake(0);
+            t.transfer(0);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
     }
 }

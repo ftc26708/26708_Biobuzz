@@ -144,7 +144,7 @@ public class Shooter {
      * @return true if target RPM is active and current RPM is within tolerance
      */
     public boolean isAtSpeed() {
-        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 0.95;
+        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 1.07;
     }
 
     public void periodic() {
@@ -154,5 +154,27 @@ public class Shooter {
         } else {
             shooter.setPower(1.0);
         }
+    }
+
+    public int[] requiredRpmAndAngle(double distance) {
+        double[] distances = {32.3, 41.92, 53.7, 65.8};
+        double[] rpms      = {1950, 2025,  2125, 2275};
+        double[] angles    = {80,   72,    69,   63};
+
+        int last = distances.length - 1;
+
+        if (distance <= distances[0]) return new int[]{(int) rpms[0], (int) angles[0]};
+        if (distance >= distances[last]) return new int[]{(int) rpms[last], (int) angles[last]};
+
+        for (int i = 0; i < last; i++) {
+            if (distance >= distances[i] && distance <= distances[i + 1]) {
+                double t = (distance - distances[i]) / (distances[i + 1] - distances[i]);
+                int rpm = (int) Math.round(rpms[i] + t * (rpms[i + 1] - rpms[i]));
+                int angle = (int) Math.round(angles[i] + t * (angles[i + 1] - angles[i]));
+                return new int[]{rpm, angle};
+            }
+        }
+
+        return new int[]{0, 0};
     }
 }

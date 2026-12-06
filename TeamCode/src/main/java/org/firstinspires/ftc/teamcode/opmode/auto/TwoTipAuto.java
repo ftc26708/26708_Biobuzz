@@ -1,24 +1,30 @@
 package org.firstinspires.ftc.teamcode.opmode.auto;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.parallel;
+import static com.pedropathing.ivy.groups.Groups.repeat;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.cmd.ControlCommands;
 import org.firstinspires.ftc.teamcode.cmd.TurretCommands;
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.subsys.Flower;
+import org.firstinspires.ftc.teamcode.subsys.Intake;
+import org.firstinspires.ftc.teamcode.subsys.Transfer;
 
 import java.util.Locale;
 
@@ -31,106 +37,141 @@ public class TwoTipAuto extends BaseOpMode {
 
     private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
 
-    // Autonomous Field Poses
-    private static final Pose START = POSE_FACTORY.of(56.2792, 8.2684, 180);
+    // Shoots from start position
+    private static final Pose SHOOT_INITIAL = POSE_FACTORY.of(47.16667, 7.36417, 180);
 
-    private static final Pose MOVETOINTAKEBALLS_END = POSE_FACTORY.of(7.9911, 12.5851, 90);
-    private static final Pose MOVETOINTAKEBALLS_CONTROL = POSE_FACTORY.of(31.484, 23.7518, 0);
+    // Intakes off garden
+    private static final Pose INTAKE_GARDEN = POSE_FACTORY.of(10.00000, 7.36417, 180);
 
-    private static final Pose MOVETOSHOOTPOSIT_START = POSE_FACTORY.of(7.9911, 12.5851, 90);
-    private static final Pose MOVETOSHOOTPOSIT_END = POSE_FACTORY.of(63.2976, 133.5006, 180);
-    private static final Pose MOVETOSHOOTPOSIT_CONTROL = POSE_FACTORY.of(29.8261, 104.361, 0);
+    // Shoots from other side
+    private static final Pose I_GARDEN_TO_S_TIP2_C1 = POSE_FACTORY.of(54, 28.53333, 0);
+    private static final Pose I_GARDEN_TO_S_TIP2_C2 = POSE_FACTORY.of(16, 94.33333, 0);
+    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(47.16667, 121, -90);
 
-    private static final Pose MOVETOINTAKEMOREBALLS_START = POSE_FACTORY.of(63.2976, 133.5006, 180);
-    private static final Pose MOVETOINTAKEMOREBALLS_END = POSE_FACTORY.of(11.4035, 107.593, 0);
-    private static final Pose MOVETOINTAKEMOREBALLS_CONTROL = POSE_FACTORY.of(53.1285, 95.248, 0);
+    // Intakes from flower (back and forth movement to clear all balls), then shoots again
+    private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 131, -90);
+    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 127.5, -90);
 
-    private static final Pose MOVETOSHOOTAGAIN_START = POSE_FACTORY.of(11.4035, 107.593, 0);
-    private static final Pose MOVETOSHOOTAGAIN_END = POSE_FACTORY.of(62.966, 133.0572, 180);
-    private static final Pose MOVETOSHOOTAGAIN_CONTROL = POSE_FACTORY.of(55.4355, 90.0791, 0);
+    // Goes to intake off side of stationary partner while also pushing them into park zone
+    private static final Pose S_TIP2_TO_PI_PARTNER_C1 = POSE_FACTORY.of(16, 94.33333, 0);
+    private static final Pose S_TIP2_TO_PI_PARTNER_C2 = POSE_FACTORY.of(48, 64, 0);
+    private static final Pose PREPARE_INTAKE_PARTNER = POSE_FACTORY.of(7.36417, 64, -90);
+    private static final Pose INTAKE_PARTNER = POSE_FACTORY.of(7.36417, 80, -90);
 
-    private static final Pose PARKEND_START = POSE_FACTORY.of(62.966, 133.0572, 180);
-    private static final Pose PARKEND_END = POSE_FACTORY.of(15.1186, 90.3326, 180);
-    private static final Pose PARKEND_CONTROL = POSE_FACTORY.of(60.5118, 98.1446, 0);
+    // Shoots redundancy shots to make sure of second tip
+    private static final Pose I_PARTNER_TO_S_BACKUP_C1 = POSE_FACTORY.of(7.36417, 60, 0);
+    private static final Pose I_PARTNER_TO_S_BACKUP_C2 = POSE_FACTORY.of(36, 60, 0);
+    private static final Pose I_PARTNER_TO_S_BACKUP_C3 = POSE_FACTORY.of(36, 100, 0);
+    private static final Pose SHOOT_BACKUP = POSE_FACTORY.of(36, 127, -90);
 
-    // Timing & Shooter Constants aligned with TeleOp
-    private static final double SHOOT_RPM = 2150.0;
-    private static final double INTAKE_TIME_MS = 2000.0;
-    private static final double SPIN_UP_MS = 4000.0;
-    private static final double SHOOT_TIME_MS = 2500.0;
+    // Parks
+    private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 120, -180);
 
-    // Generated Paths
-    private Path movetointakeballsPath;
-    private Path moveToShootPositPath;
-    private Path moveToIntakeMoreBallsPath;
-    private Path moveToShootAgainPath;
-    private Path parkEndPath;
+
+
+    // Timing constants
+    private static final double INTAKE_TIME_MS = 1500.0;
+    private static final double SPIN_UP_MS = 2500.0;
+    private static final double SHOOT_TIME_MS = 1000.0;
+
+    // All paths
+    private final Path intakeGarden = Paths.line(SHOOT_INITIAL, INTAKE_GARDEN)
+            .constant(INTAKE_GARDEN);
+
+    private final Path gardenToShoot =
+            Paths.curve(INTAKE_GARDEN, I_GARDEN_TO_S_TIP2_C1, I_GARDEN_TO_S_TIP2_C2, SHOOT_TIP2).heading(
+                    Interpolator.piecewise()
+                            .until(0.05, Interpolator.constant(INTAKE_GARDEN))
+                            .until(0.90, Interpolator.tangent.reverse())
+                            .until(1.00, Interpolator.linear(-116, SHOOT_TIP2.heading())));
+
+    private final Path shootToFlower = Paths.line(SHOOT_TIP2, INTAKE_FLOWER)
+            .constant(INTAKE_FLOWER);
+
+    private final Path prepareIntakeFlower = Paths.line(INTAKE_FLOWER, PREPARE_INTAKE_FLOWER)
+            .constant(PREPARE_INTAKE_FLOWER);
+
+    private final Path repeatIntakeFlower = Paths.line(PREPARE_INTAKE_FLOWER, INTAKE_FLOWER)
+            .constant(INTAKE_FLOWER);
+
+    private final Path flowerToShoot = Paths.line(INTAKE_FLOWER, SHOOT_TIP2)
+            .constant(SHOOT_TIP2);
+
+    private final Path shootToPreparePartner =
+            Paths.curve(SHOOT_TIP2, S_TIP2_TO_PI_PARTNER_C1, S_TIP2_TO_PI_PARTNER_C2, PREPARE_INTAKE_PARTNER)
+            .constant(PREPARE_INTAKE_PARTNER);
+
+    private final Path intakePartner = Paths.line(PREPARE_INTAKE_PARTNER, INTAKE_PARTNER)
+            .constant(INTAKE_PARTNER);
+
+    private final Path partnerToShoot = Paths.curve(
+            INTAKE_PARTNER,
+            I_PARTNER_TO_S_BACKUP_C1, I_PARTNER_TO_S_BACKUP_C2, I_PARTNER_TO_S_BACKUP_C3,
+            SHOOT_BACKUP).heading(Interpolator.piecewise()
+            .until(0.30, Interpolator.constant(INTAKE_PARTNER))
+            .until(0.50, Interpolator.linear(INTAKE_PARTNER.heading(), -123))
+            .until(1.00, Interpolator.tangent));
+
+    private final Path shootToPark = Paths.line(SHOOT_BACKUP, FINAL_PARK)
+            .linear(SHOOT_BACKUP, FINAL_PARK);
 
     @Override
     protected Robot createRobot() {
-        return new Robot(hardwareMap, START);
+        return new Robot(hardwareMap, SHOOT_INITIAL);
     }
 
     @Override
     protected void onInit() {
-        movetointakeballsPath = movetointakeballs();
-        moveToShootPositPath = moveToShootPosit();
-        moveToIntakeMoreBallsPath = moveToIntakeMoreBalls();
-        moveToShootAgainPath = moveToShootAgain();
-        parkEndPath = parkEnd();
-
         schedule(stopMechanisms());
     }
 
     @Override
     protected void onStart() {
-        robot.drivetrain.follower.setPose(START);
+        robot.drivetrain.follower.setPose(SHOOT_INITIAL);
+
+        Intake i = robot.intake;
+        Transfer t = robot.transfer;
+        Flower w = robot.flower;
+        Follower f = robot.drivetrain.follower;
+
+        robot.turret.resetEncoder();
 
         Command twoTipSequence = sequential(
-                // 1. Move to intake position & run front intake for 2000 ms
-                parallel(
-                        follow(robot.drivetrain.follower, movetointakeballsPath),
-                        sequential(
-                                ControlCommands.intakeFront(robot.intake, robot.transfer, robot.flower),
-                                waitMs(INTAKE_TIME_MS)
-                        )
-                ),
-
-                // 2. Move to shoot position, spin up flywheel, then execute transfer & shoot
-                parallel(
-                        follow(robot.drivetrain.follower, moveToShootPositPath),
-                        instant(() -> robot.shooter.setTargetRPM(SHOOT_RPM))
-                ),
                 waitMs(SPIN_UP_MS),
-                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower),
+                ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
-                ControlCommands.intakePause(robot.intake, robot.transfer, robot.flower),
-
-                // 3. Move to intake more balls & run front intake for 2000 ms
-                parallel(
-                        follow(robot.drivetrain.follower, moveToIntakeMoreBallsPath),
-                        sequential(
-                                ControlCommands.intakeFront(robot.intake, robot.transfer, robot.flower),
-                                waitMs(INTAKE_TIME_MS)
-                        )
-                ),
-
-                // 4. Move to shoot position again, spin up flywheel, then execute transfer & shoot
-                parallel(
-                        follow(robot.drivetrain.follower, moveToShootAgainPath),
-                        instant(() -> robot.shooter.setTargetRPM(SHOOT_RPM))
-                ),
-                waitMs(SPIN_UP_MS),
-                ControlCommands.transfer(robot.intake, robot.transfer, robot.flower),
+                ControlCommands.intakeFront(i, t, w),
+                follow(f, intakeGarden),
+                waitMs(INTAKE_TIME_MS),
+                follow(f, gardenToShoot),
+                ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
-
-                // 5. Retract both intakes (front & back), stop mechanisms & follow park path
-                stopMechanisms(),
-                follow(robot.drivetrain.follower, parkEndPath)
+                ControlCommands.intakeFlower(i, t, w),
+                follow(f, shootToFlower),
+                repeat(sequential(follow(f, prepareIntakeFlower),
+                                follow(f, repeatIntakeFlower)), 2),
+                follow(f, flowerToShoot),
+                ControlCommands.transfer(i, t, w),
+                waitMs(SHOOT_TIME_MS),
+                ControlCommands.intakeBack(i, t, w),
+                follow(f, shootToPreparePartner),
+                follow(f, intakePartner),
+                waitMs(INTAKE_TIME_MS),
+                follow(f, partnerToShoot),
+                ControlCommands.transfer(i, t, w),
+                waitMs(SHOOT_TIME_MS),
+                ControlCommands.intakePause(i, t, w),
+                follow(f, shootToPark)
         );
 
         // Schedule autonomous sequence while continuously tracking closest goal with turret
-        schedule(deadline(twoTipSequence, TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower)));
+        schedule(deadline(twoTipSequence, parallel(
+                TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower),
+                infinite(() -> {
+                    double distanceToGoal = TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower);
+                    robot.shooter.setTargetRPM(robot.shooter.requiredRpmAndAngle(distanceToGoal)[0]);
+                    robot.shooter.setHoodAngle(robot.shooter.requiredRpmAndAngle(distanceToGoal)[1]);
+                }))));
     }
 
     @Override
@@ -154,30 +195,5 @@ public class TwoTipAuto extends BaseOpMode {
     @Override
     protected void onStop() {
         schedule(stopMechanisms());
-    }
-
-    public Path movetointakeballs() {
-        return Paths.curve(START, MOVETOINTAKEBALLS_CONTROL, MOVETOINTAKEBALLS_END)
-                    .linear(START, MOVETOINTAKEBALLS_END);
-    }
-
-    public Path moveToShootPosit() {
-        return Paths.curve(MOVETOSHOOTPOSIT_START, MOVETOSHOOTPOSIT_CONTROL, MOVETOSHOOTPOSIT_END)
-                    .linear(MOVETOSHOOTPOSIT_START, MOVETOSHOOTPOSIT_END);
-    }
-
-    public Path moveToIntakeMoreBalls() {
-        return Paths.curve(MOVETOINTAKEMOREBALLS_START, MOVETOINTAKEMOREBALLS_CONTROL, MOVETOINTAKEMOREBALLS_END)
-                    .linear(MOVETOINTAKEMOREBALLS_START, MOVETOINTAKEMOREBALLS_END);
-    }
-
-    public Path moveToShootAgain() {
-        return Paths.curve(MOVETOSHOOTAGAIN_START, MOVETOSHOOTAGAIN_CONTROL, MOVETOSHOOTAGAIN_END)
-                    .linear(MOVETOSHOOTAGAIN_START, MOVETOSHOOTAGAIN_END);
-    }
-
-    public Path parkEnd() {
-        return Paths.curve(PARKEND_START, PARKEND_CONTROL, PARKEND_END)
-                    .linear(PARKEND_START, PARKEND_END);
     }
 }

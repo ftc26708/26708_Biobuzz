@@ -27,8 +27,8 @@ public final class TurretCommands {
     private static final double FIELD_SIZE = 141.5;
     private static final double DEAD_ZONE = FIELD_SIZE * (1.0 / 3.0);
 
-    private static final Pose GOAL_1 = new Pose(58, 54.67, 0);
-    private static final Pose GOAL_2 = new Pose(58, 86.83, 0);
+    private static final Pose GOAL_1 = new Pose(58, 58, 0);
+    private static final Pose GOAL_2 = new Pose(58, 83.5, 0);
 
     /*
      * Wire retractor mechanism feedforward values at 10-degree intervals:
