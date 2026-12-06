@@ -144,7 +144,7 @@ public class Shooter {
      * @return true if target RPM is active and current RPM is within tolerance
      */
     public boolean isAtSpeed() {
-        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 0.95;
+        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 1.07;
     }
 
     public void periodic() {

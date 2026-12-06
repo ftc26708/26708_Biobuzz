@@ -142,7 +142,7 @@ public class Teleop extends BaseOpMode {
         }
 
         // Turret toggle
-        boolean turretButton = gamepad1.a;
+        boolean turretButton = gamepad1.a || gamepad2.a;
         if (turretButton && !previousTurretButton) {
             zeroTurret = !zeroTurret;
             Scheduler.schedule(
@@ -152,9 +152,9 @@ public class Teleop extends BaseOpMode {
         previousTurretButton = turretButton;
 
         // Turret offset
-        boolean turretLeft = gamepad1.dpad_left;
-        boolean turretRight = gamepad1.dpad_right;
-        boolean multiplier = gamepad1.y;
+        boolean turretLeft = gamepad1.dpad_left || gamepad2.dpad_left;
+        boolean turretRight = gamepad1.dpad_right || gamepad2.dpad_right;
+        boolean multiplier = gamepad1.y || gamepad2.y;
 
         if (turretLeft && !previousTurretLeft) {
             if (multiplier) {
@@ -176,12 +176,12 @@ public class Teleop extends BaseOpMode {
         previousTurretRight = turretRight;
 
         // Shooter RPM adjustment
-        boolean dpadUp = gamepad1.dpad_up;
-        boolean dpadDown = gamepad1.dpad_down;
+        boolean dpadUp = gamepad1.dpad_up || gamepad2.dpad_up;
+        boolean dpadDown = gamepad1.dpad_down || gamepad2.dpad_down;
 
         // Hood angle adjustment
-        boolean back = gamepad1.back;
-        boolean start = gamepad1.start;
+        boolean back = gamepad1.back || gamepad2.back;
+        boolean start = gamepad1.start || gamepad2.start;
 
         double targetRPM = robot.shooter.requiredRpmAndAngle(
                 TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower))[0];

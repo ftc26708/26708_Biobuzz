@@ -42,7 +42,7 @@ public class Robot {
                 DcMotorEx.Direction.FORWARD, 0.55, 0.675);
         flower = new Flower(hardwareMap, "flower", 0.2, 0.6);
         turret = new Turret(hardwareMap, "turret", DcMotorEx.Direction.FORWARD);
-        shooter = new Shooter(hardwareMap, "shooter", "hood", DcMotorEx.Direction.FORWARD, 0.925);
+        shooter = new Shooter(hardwareMap, "shooter", "hood", DcMotorEx.Direction.FORWARD, 1.0);
     }
 
     /**

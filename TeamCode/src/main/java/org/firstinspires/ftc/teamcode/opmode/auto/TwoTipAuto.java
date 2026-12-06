@@ -50,13 +50,13 @@ public class TwoTipAuto extends BaseOpMode {
 
     // Intakes from flower (back and forth movement to clear all balls), then shoots again
     private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 131, -90);
-    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 126, -90);
+    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 127.5, -90);
 
     // Goes to intake off side of stationary partner while also pushing them into park zone
     private static final Pose S_TIP2_TO_PI_PARTNER_C1 = POSE_FACTORY.of(16, 94.33333, 0);
     private static final Pose S_TIP2_TO_PI_PARTNER_C2 = POSE_FACTORY.of(48, 64, 0);
     private static final Pose PREPARE_INTAKE_PARTNER = POSE_FACTORY.of(7.36417, 64, -90);
-    private static final Pose INTAKE_PARTNER = POSE_FACTORY.of(7.36417, 80, 0);
+    private static final Pose INTAKE_PARTNER = POSE_FACTORY.of(7.36417, 80, -90);
 
     // Shoots redundancy shots to make sure of second tip
     private static final Pose I_PARTNER_TO_S_BACKUP_C1 = POSE_FACTORY.of(7.36417, 60, 0);
@@ -70,9 +70,9 @@ public class TwoTipAuto extends BaseOpMode {
 
 
     // Timing constants
-    private static final double INTAKE_TIME_MS = 500.0;
-    private static final double SPIN_UP_MS = 3000.0;
-    private static final double SHOOT_TIME_MS = 1500.0;
+    private static final double INTAKE_TIME_MS = 1500.0;
+    private static final double SPIN_UP_MS = 2500.0;
+    private static final double SHOOT_TIME_MS = 1000.0;
 
     // All paths
     private final Path intakeGarden = Paths.line(SHOOT_INITIAL, INTAKE_GARDEN)
@@ -99,9 +99,7 @@ public class TwoTipAuto extends BaseOpMode {
 
     private final Path shootToPreparePartner =
             Paths.curve(SHOOT_TIP2, S_TIP2_TO_PI_PARTNER_C1, S_TIP2_TO_PI_PARTNER_C2, PREPARE_INTAKE_PARTNER)
-            .heading(Interpolator.piecewise()
-                    .until(0.40, Interpolator.tangent)
-                    .until(1.00, Interpolator.linear(-99, PREPARE_INTAKE_PARTNER.heading())));
+            .constant(PREPARE_INTAKE_PARTNER);
 
     private final Path intakePartner = Paths.line(PREPARE_INTAKE_PARTNER, INTAKE_PARTNER)
             .constant(INTAKE_PARTNER);
@@ -136,6 +134,8 @@ public class TwoTipAuto extends BaseOpMode {
         Flower w = robot.flower;
         Follower f = robot.drivetrain.follower;
 
+        robot.turret.resetEncoder();
+
         Command twoTipSequence = sequential(
                 waitMs(SPIN_UP_MS),
                 ControlCommands.transfer(i, t, w),
@@ -147,10 +147,9 @@ public class TwoTipAuto extends BaseOpMode {
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakeFlower(i, t, w),
-                waitMs(INTAKE_TIME_MS),
                 follow(f, shootToFlower),
                 repeat(sequential(follow(f, prepareIntakeFlower),
-                                follow(f, repeatIntakeFlower)), 3),
+                                follow(f, repeatIntakeFlower)), 2),
                 follow(f, flowerToShoot),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
