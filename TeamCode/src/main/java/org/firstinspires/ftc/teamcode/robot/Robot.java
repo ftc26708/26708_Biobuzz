@@ -1,9 +1,15 @@
 package org.firstinspires.ftc.teamcode.robot;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.subsys.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsys.Flower;
+import org.firstinspires.ftc.teamcode.subsys.Intake;
+import org.firstinspires.ftc.teamcode.subsys.Shooter;
+import org.firstinspires.ftc.teamcode.subsys.Transfer;
+import org.firstinspires.ftc.teamcode.subsys.Turret;
 
 /**
  * Composes and owns the robot's subsystems.
@@ -13,24 +19,39 @@ import org.firstinspires.ftc.teamcode.subsys.Drivetrain;
  */
 public class Robot {
     public final Drivetrain drivetrain;
+    public final Turret turret;
+    public final Shooter shooter;
+    public final Intake intake;
+    public final Transfer transfer;
+    public final Flower flower;
 
     /**
-     * Creates the robot using the drivetrain's default localization behavior.
+     * Master constructor: all other overloads chain into this one.
+     *
+     * @param hardwareMap FTC hardware map used to initialize robot hardware
+     * @param startPose   initial field pose of the robot, or null for continued localization from previous OpMode
+     */
+    public Robot(HardwareMap hardwareMap, Pose startPose) {
+        drivetrain = (startPose != null)
+                ? new Drivetrain(hardwareMap, startPose)
+                : new Drivetrain(hardwareMap);
+
+        intake = new Intake(hardwareMap, "intake", "frontDeployer", "backDeployer",
+                DcMotorEx.Direction.FORWARD, 0.57, 0.685, 0.38, 0.515);
+        transfer = new Transfer(hardwareMap, "transfer", "blocker",
+                DcMotorEx.Direction.FORWARD, 0.55, 0.675);
+        flower = new Flower(hardwareMap, "flower", 0.2, 0.6);
+        turret = new Turret(hardwareMap, "turret", DcMotorEx.Direction.FORWARD);
+        shooter = new Shooter(hardwareMap, "shooter", "hood", DcMotorEx.Direction.FORWARD, 1.0);
+    }
+
+    /**
+     * Creates the robot using the drivetrain's continued localization from previous OpMode.
      *
      * @param hardwareMap FTC hardware map used to initialize robot hardware
      */
     public Robot(HardwareMap hardwareMap) {
-        drivetrain = new Drivetrain(hardwareMap);
-    }
-
-    /**
-     * Creates the robot with an explicit drivetrain starting pose.
-     *
-     * @param hardwareMap FTC hardware map used to initialize robot hardware
-     * @param startPose initial field pose of the robot
-     */
-    public Robot(HardwareMap hardwareMap, Pose startPose) {
-        drivetrain = new Drivetrain(hardwareMap, startPose);
+        this(hardwareMap, null);
     }
 
     /**
@@ -38,5 +59,6 @@ public class Robot {
      */
     public void periodic() {
         drivetrain.periodic();
+        shooter.periodic();
     }
 }

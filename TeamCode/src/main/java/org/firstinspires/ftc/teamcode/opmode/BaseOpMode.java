@@ -1,10 +1,14 @@
 package org.firstinspires.ftc.teamcode.opmode;
 
 import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.parallel;
+
+import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.cmd.ControlCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
 import java.util.List;
@@ -12,10 +16,10 @@ import java.util.List;
 /**
  * Base class for all OpModes in the project.
  *
- * <p>This class manages the FTC OpMode lifecycle, configures REV Hub bulk
- * caching, initializes the robot, and runs Ivy's scheduler. Subclasses should
- * override the provided hook methods instead of the FTC lifecycle methods
- * directly.
+ * <p>This class manages the OpMode lifecycle and runs the Ivy command
+ * scheduler. Note that subclasses should override the provided hook
+ * methods at the bottom of the class rather than using the FTC SDK's
+ * native lifecycle methods.
  */
 public class BaseOpMode extends OpMode {
     protected Robot robot;
@@ -62,7 +66,9 @@ public class BaseOpMode extends OpMode {
     @Override
     public final void stop() {
         clearBulkCache();
+        Scheduler.schedule(stopMechanisms());
         onStop();
+        Scheduler.execute();
     }
 
     /**
@@ -91,27 +97,37 @@ public class BaseOpMode extends OpMode {
     }
 
     /**
-     * Called once after the framework has completed initialization.
+     * Called once on initialization.
      */
     protected void onInit() {}
 
     /**
-     * Called repeatedly while the OpMode is initialized but not yet started.
+     * Called repeatedly after initialization but before start.
      */
     protected void onInitLoop() {}
 
     /**
-     * Called once when PLAY is pressed.
+     * Called once on start.
      */
     protected void onStart() {}
 
     /**
-     * Called once per control loop while the OpMode is active.
+     * Called repeatedly after start.
      */
     protected void onLoop() {}
 
     /**
-     * Called once after STOP is pressed.
+     * Called once on stop.
      */
     protected void onStop() {}
+
+    protected Command stopMechanisms() {
+        return parallel(
+                ControlCommands.intakeStop(robot.intake, robot.transfer, robot.flower),
+                instant(() -> {
+                    robot.turret.setPower(0.0);
+                    robot.shooter.setTargetRPM(0.0);
+                }).requiring(robot.intake, robot.transfer, robot.turret, robot.shooter, robot.flower)
+        );
+    }
 }
