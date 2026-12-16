@@ -49,7 +49,7 @@ public class TwoTipAuto extends BaseOpMode {
     private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(47.16667, 121, -90);
 
     // Intakes from flower (back and forth movement to clear all balls), then shoots again
-    private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 130.5, -90);
+    private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 131, -90);
     private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 127.5, -90);
 
     // Goes to intake off side of stationary partner while also pushing them into park zone
