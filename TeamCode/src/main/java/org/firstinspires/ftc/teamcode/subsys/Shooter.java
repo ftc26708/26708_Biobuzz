@@ -24,8 +24,8 @@ public class Shooter {
 
     // Calculated hardware constants
     private static final double TICKS_PER_REV = 28.0;
-    private static final double HOOD_BASE_ANGLE = 55.0; // Degrees from horizontal plane
-    private static final double DEGREES_PER_HUNDREDTH = (300.0 / 100.0) * (32.0 / 44.0);
+    private static final double HOOD_BASE_ANGLE = 65.0; // Degrees from horizontal plane
+    private static final double DEGREES_PER_HUNDREDTH = (300.0 / 100.0) * (33.0 / 44.0);
 
     // Tunable hood base servo position
     public double hoodBasePosition;
@@ -144,7 +144,7 @@ public class Shooter {
      * @return true if target RPM is active and current RPM is within tolerance
      */
     public boolean isAtSpeed() {
-        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 0.95;
+        return targetRPM > 0.0 && getCurrentRPM() >= targetRPM * 1.07;
     }
 
     public void periodic() {
@@ -156,25 +156,25 @@ public class Shooter {
         }
     }
 
-    public int[] requiredRpmAndAngle(double distance) {
-        double[] distances = {32.3, 41.92, 53.7, 65.8};
-        double[] rpms      = {1950, 2025,  2125, 2275};
-        double[] angles    = {80,   72,    69,   63};
+    public double[] requiredRpmAndAngle(double distance) {
+        double[] distances = {36,   43,   48,   52};
+        double[] rpms      = {2475, 2600, 2650, 2750};
+        double[] angles    = {59,   59,   59,   59};
 
         int last = distances.length - 1;
 
-        if (distance <= distances[0]) return new int[]{(int) rpms[0], (int) angles[0]};
-        if (distance >= distances[last]) return new int[]{(int) rpms[last], (int) angles[last]};
+        if (distance <= distances[0]) return new double[]{rpms[0], angles[0]};
+        if (distance >= distances[last]) return new double[]{rpms[last], angles[last]};
 
         for (int i = 0; i < last; i++) {
             if (distance >= distances[i] && distance <= distances[i + 1]) {
                 double t = (distance - distances[i]) / (distances[i + 1] - distances[i]);
-                int rpm = (int) Math.round(rpms[i] + t * (rpms[i + 1] - rpms[i]));
-                int angle = (int) Math.round(angles[i] + t * (angles[i + 1] - angles[i]));
-                return new int[]{rpm, angle};
+                double rpm = rpms[i] + t * (rpms[i + 1] - rpms[i]);
+                double angle = angles[i] + t * (angles[i + 1] - angles[i]);
+                return new double[]{rpm, angle};
             }
         }
 
-        return new int[]{0, 0};
+        return new double[]{0, 0};
     }
 }

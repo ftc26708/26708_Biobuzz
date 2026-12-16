@@ -21,8 +21,8 @@ public class Teleop extends BaseOpMode {
     private static final double INTAKE_DEADBAND = 0.1;
     private static final long SWITCH_DELAY_NS = 1_000_000_000L;
 
-    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 134.25, 90);
-    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.25, -90);
+    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 132.25, 90);
+    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 9.25, -90);
 
     private enum ControlState {
         PAUSED, PRIMING, FRONT, BACK,
@@ -142,7 +142,7 @@ public class Teleop extends BaseOpMode {
         }
 
         // Turret toggle
-        boolean turretButton = gamepad1.a;
+        boolean turretButton = gamepad1.a || gamepad2.a;
         if (turretButton && !previousTurretButton) {
             zeroTurret = !zeroTurret;
             Scheduler.schedule(
@@ -152,23 +152,23 @@ public class Teleop extends BaseOpMode {
         previousTurretButton = turretButton;
 
         // Turret offset
-        boolean turretLeft = gamepad1.dpad_left;
-        boolean turretRight = gamepad1.dpad_right;
-        boolean multiplier = gamepad1.y;
+        boolean turretLeft = gamepad1.dpad_left || gamepad2.dpad_left;
+        boolean turretRight = gamepad1.dpad_right || gamepad2.dpad_right;
+        boolean multiplier = gamepad1.y || gamepad2.y;
 
-        if (turretLeft && !previousTurretLeft) {
+        if (turretLeft && !previousTurretLeft && zeroTurret) {
             if (multiplier) {
                 robot.turret.degreesOffset += 15.0;
             } else {
-                robot.turret.degreesOffset += 1.0;
+                robot.turret.degreesOffset += 1.5;
             }
         }
 
-        if (turretRight && !previousTurretRight) {
+        if (turretRight && !previousTurretRight && zeroTurret) {
             if (multiplier) {
                 robot.turret.degreesOffset -= 15.0;
             } else {
-                robot.turret.degreesOffset -= 1.0;
+                robot.turret.degreesOffset -= 1.5;
             }
         }
 
@@ -176,12 +176,12 @@ public class Teleop extends BaseOpMode {
         previousTurretRight = turretRight;
 
         // Shooter RPM adjustment
-        boolean dpadUp = gamepad1.dpad_up;
-        boolean dpadDown = gamepad1.dpad_down;
+        boolean dpadUp = gamepad1.dpad_up || gamepad2.dpad_up;
+        boolean dpadDown = gamepad1.dpad_down || gamepad2.dpad_down;
 
         // Hood angle adjustment
-        boolean back = gamepad1.back;
-        boolean start = gamepad1.start;
+        boolean back = gamepad1.back || gamepad2.back;
+        boolean start = gamepad1.start || gamepad2.start;
 
         double targetRPM = robot.shooter.requiredRpmAndAngle(
                 TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower))[0];
@@ -218,8 +218,8 @@ public class Teleop extends BaseOpMode {
         telemetry.addData("Distance to Goal", "%.2f in",
                 TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower));
         telemetry.addData("Control State", controlState);
-        telemetry.addData("Target RPM", targetRPM);
-        telemetry.addData("Target Angle", targetAngle);
+        telemetry.addData("Target RPM", targetRPM + rpmOffset);
+        telemetry.addData("Target Angle", targetAngle + angleOffset);
         telemetry.addData("Turret Mode",
                 zeroTurret ? "Fixed Right" : "Tracking Goal");
         telemetry.addData("Turret Heading", robot.turret.getHeading());
