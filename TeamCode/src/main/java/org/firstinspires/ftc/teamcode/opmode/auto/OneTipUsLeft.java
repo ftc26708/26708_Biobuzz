@@ -30,6 +30,7 @@ public class OneTipUsLeft extends BaseOpMode {
 
     private static final Pose START = POSE_FACTORY.of(60, 7.2, 90);
     private static final Pose PATH1_POSE = POSE_FACTORY.of(8.3939, 7.549, 179.6125);
+    private static final double INTAKE_TIME_MS = 1500.0;
     private static final Pose POINT2 = POSE_FACTORY.of(10.742, 95.7672, 180);
     private static final Pose POINT2_CONTROL1 = POSE_FACTORY.of(23.6011, 62.3851, 0);
 
@@ -67,6 +68,8 @@ public class OneTipUsLeft extends BaseOpMode {
 
                 // 4. Hold transfer/intake to shoot for specified duration
                 waitMs(SHOOT_TIME_MS),
+
+                waitMs(INTAKE_TIME_MS),
 
                 // 5. Stop intake, transfer, and shooter mechanisms
                 stopMechanisms(),
