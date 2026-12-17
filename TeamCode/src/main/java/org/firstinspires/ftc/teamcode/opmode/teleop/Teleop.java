@@ -21,8 +21,8 @@ public class Teleop extends BaseOpMode {
     private static final double INTAKE_DEADBAND = 0.1;
     private static final long SWITCH_DELAY_NS = 1_000_000_000L;
 
-    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 132.25, 90);
-    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 9.25, -90);
+    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 133.25, 90);
+    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.75, -90);
 
     private enum ControlState {
         PAUSED, PRIMING, FRONT, BACK,
