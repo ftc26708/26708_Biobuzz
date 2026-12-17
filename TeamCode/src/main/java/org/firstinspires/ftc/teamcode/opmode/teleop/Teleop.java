@@ -21,13 +21,13 @@ public class Teleop extends BaseOpMode {
     private static final double INTAKE_DEADBAND = 0.1;
     private static final long SWITCH_DELAY_NS = 1_000_000_000L;
 
-    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 134.25, 90);
-    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.25, -90);
+    private static final Pose LEFT_RELOC_POSE = PoseFactory.degrees().of(56, 133.25, 90);
+    private static final Pose RIGHT_RELOC_POSE = PoseFactory.degrees().of(85.5, 7.75, -90);
 
     private enum ControlState {
         PAUSED, PRIMING, FRONT, BACK,
         TRANSITION_FRONT, TRANSITION_BACK,
-        FLOWER, TRANSFER, THROUGH
+        FLOWER, TRANSFER, THROUGH, OUT
     }
 
     private double rpmOffset;
@@ -134,7 +134,11 @@ public class Teleop extends BaseOpMode {
                 requestedState = updateIntakeDirection(robotForwardInput);
             }
         } else {
-            requestedState = ControlState.PAUSED;
+            if (intakeClutch) {
+                requestedState = ControlState.OUT;
+            } else {
+                requestedState = ControlState.PAUSED;
+            }
         }
 
         if (controlState != null || intake || flowerDown || gamepad1.right_trigger > 0.1) {
@@ -156,19 +160,19 @@ public class Teleop extends BaseOpMode {
         boolean turretRight = gamepad1.dpad_right || gamepad2.dpad_right;
         boolean multiplier = gamepad1.y || gamepad2.y;
 
-        if (turretLeft && !previousTurretLeft) {
+        if (turretLeft && !previousTurretLeft && zeroTurret) {
             if (multiplier) {
                 robot.turret.degreesOffset += 15.0;
             } else {
-                robot.turret.degreesOffset += 1.0;
+                robot.turret.degreesOffset += 1.5;
             }
         }
 
-        if (turretRight && !previousTurretRight) {
+        if (turretRight && !previousTurretRight && zeroTurret) {
             if (multiplier) {
                 robot.turret.degreesOffset -= 15.0;
             } else {
-                robot.turret.degreesOffset -= 1.0;
+                robot.turret.degreesOffset -= 1.5;
             }
         }
 
@@ -218,8 +222,8 @@ public class Teleop extends BaseOpMode {
         telemetry.addData("Distance to Goal", "%.2f in",
                 TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower));
         telemetry.addData("Control State", controlState);
-        telemetry.addData("Target RPM", targetRPM);
-        telemetry.addData("Target Angle", targetAngle);
+        telemetry.addData("Target RPM", targetRPM + rpmOffset);
+        telemetry.addData("Target Angle", targetAngle + angleOffset);
         telemetry.addData("Turret Mode",
                 zeroTurret ? "Fixed Right" : "Tracking Goal");
         telemetry.addData("Turret Heading", robot.turret.getHeading());
@@ -342,6 +346,11 @@ public class Teleop extends BaseOpMode {
 
             case THROUGH:
                 Scheduler.schedule(ControlCommands.passThrough(
+                        robot.intake, robot.transfer, robot.flower));
+                break;
+
+            case OUT:
+                Scheduler.schedule(ControlCommands.eject(
                         robot.intake, robot.transfer, robot.flower));
                 break;
         }
