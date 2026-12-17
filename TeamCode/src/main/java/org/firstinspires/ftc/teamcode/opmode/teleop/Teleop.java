@@ -27,7 +27,7 @@ public class Teleop extends BaseOpMode {
     private enum ControlState {
         PAUSED, PRIMING, FRONT, BACK,
         TRANSITION_FRONT, TRANSITION_BACK,
-        FLOWER, TRANSFER, THROUGH
+        FLOWER, TRANSFER, THROUGH, OUT
     }
 
     private double rpmOffset;
@@ -134,7 +134,11 @@ public class Teleop extends BaseOpMode {
                 requestedState = updateIntakeDirection(robotForwardInput);
             }
         } else {
-            requestedState = ControlState.PAUSED;
+            if (intakeClutch) {
+                requestedState = ControlState.OUT;
+            } else {
+                requestedState = ControlState.PAUSED;
+            }
         }
 
         if (controlState != null || intake || flowerDown || gamepad1.right_trigger > 0.1) {
@@ -342,6 +346,11 @@ public class Teleop extends BaseOpMode {
 
             case THROUGH:
                 Scheduler.schedule(ControlCommands.passThrough(
+                        robot.intake, robot.transfer, robot.flower));
+                break;
+
+            case OUT:
+                Scheduler.schedule(ControlCommands.eject(
                         robot.intake, robot.transfer, robot.flower));
                 break;
         }

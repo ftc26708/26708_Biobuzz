@@ -39,7 +39,7 @@ public class Robot {
         intake = new Intake(hardwareMap, "intake", "frontDeployer", "backDeployer",
                 DcMotorEx.Direction.FORWARD, 0.57, 0.685, 0.38, 0.515);
         transfer = new Transfer(hardwareMap, "transfer", "blocker",
-                DcMotorEx.Direction.FORWARD, 0.55, 0.7);
+                DcMotorEx.Direction.FORWARD, 0.50, 0.68);
         flower = new Flower(hardwareMap, "flower", 0.2, 0.6);
         turret = new Turret(hardwareMap, "turret", DcMotorEx.Direction.FORWARD);
         shooter = new Shooter(hardwareMap, "shooter", "hood", DcMotorEx.Direction.FORWARD, 0.975);
