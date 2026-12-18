@@ -46,13 +46,13 @@ public class TwoTipAuto extends BaseOpMode {
     private static final Pose INTAKE_GARDEN = POSE_FACTORY.of(7.36417, 12.5, -90);
 
     // Shoots from other side
-    private static final Pose I_GARDEN_TO_S_TIP2_C1 = POSE_FACTORY.of(54, 28.53333, 0);
-    private static final Pose I_GARDEN_TO_S_TIP2_C2 = POSE_FACTORY.of(16, 94.33333, 0);
-    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(47.16667, 125, -90);
+    private static final Pose I_GARDEN_TO_S_TIP2_C1 = POSE_FACTORY.of(48, 28.53333, 0);
+    private static final Pose I_GARDEN_TO_S_TIP2_C2 = POSE_FACTORY.of(23, 94.33333, 0);
+    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(40, 125.5, -90);
 
     // Intakes from flower (back and forth movement to clear all balls), then shoots again
     private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 131, -90);
-    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 127, -90);
+    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 125.5, -90);
 
     // Parks
     private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 122, -90);
@@ -81,7 +81,7 @@ public class TwoTipAuto extends BaseOpMode {
             Paths.curve(INTAKE_GARDEN, I_GARDEN_TO_S_TIP2_C1, I_GARDEN_TO_S_TIP2_C2, SHOOT_TIP2)
                     .constant(SHOOT_TIP2);
 
-    private final Path shootToFlower = Paths.line(SHOOT_TIP2, INTAKE_FLOWER)
+    private final Path shootToFlower = Paths.line(SHOOT_TIP2, PREPARE_INTAKE_FLOWER)
             .constant(INTAKE_FLOWER);
 
     private final Path prepareIntakeFlower = Paths.line(INTAKE_FLOWER, PREPARE_INTAKE_FLOWER)
@@ -90,7 +90,7 @@ public class TwoTipAuto extends BaseOpMode {
     private final Path repeatIntakeFlower = Paths.line(PREPARE_INTAKE_FLOWER, INTAKE_FLOWER)
             .constant(INTAKE_FLOWER);
 
-    private final Path flowerToShoot = Paths.line(INTAKE_FLOWER, SHOOT_TIP2)
+    private final Path flowerToShoot = Paths.line(PREPARE_INTAKE_FLOWER, SHOOT_TIP2)
             .constant(SHOOT_TIP2);
 
     private final Path shootToPark = Paths.line(SHOOT_TIP2, FINAL_PARK)
@@ -141,10 +141,10 @@ public class TwoTipAuto extends BaseOpMode {
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakeFlower(i, t, w),
-                waitMs(INTAKE_TIME_MS),
                 follow(f, shootToFlower),
-                repeat(sequential(follow(f, prepareIntakeFlower), follow(f, repeatIntakeFlower)).until(
-                        () -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5), 3),
+                repeat(sequential(follow(f, repeatIntakeFlower)
+                        .until(() -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5),
+                                follow(f, prepareIntakeFlower)), 3),
                 follow(f, flowerToShoot),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
