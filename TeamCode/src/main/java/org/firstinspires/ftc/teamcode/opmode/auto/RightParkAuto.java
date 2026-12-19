@@ -22,8 +22,8 @@ import java.util.Locale;
 public class RightParkAuto extends BaseOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    private final Pose start = poseFactory.of(7.37, 85, 90);
-    private final Pose parkLocation = poseFactory.of(10.5212, 94.1696, 0);
+    private final Pose start = poseFactory.of(7.37, 82.54, 90);
+    private final Pose parkLocation = poseFactory.of(12, 94.1696, 0);
     private final Path parkPath = Paths.line(start, parkLocation).constant(parkLocation);
 
     @Override
