@@ -157,8 +157,8 @@ public class Shooter {
     }
 
     public double[] requiredRpmAndAngle(double distance) {
-        double[] distances = {36,   43,   48,   52};
-        double[] rpms      = {2475, 2600, 2650, 2750};
+        double[] distances = {36,   43,   48,   53};
+        double[] rpms      = {2475, 2600, 2675, 2775};
         double[] angles    = {59,   59,   59,   59};
 
         int last = distances.length - 1;

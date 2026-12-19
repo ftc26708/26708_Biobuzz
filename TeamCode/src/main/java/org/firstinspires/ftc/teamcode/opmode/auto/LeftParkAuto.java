@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.opmode.auto;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -6,61 +5,58 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
-@Autonomous(name = "ParkAuto")
-public class ParkAuto extends BaseOpMode {
+import java.util.Locale;
 
-    private static final PoseFactory poseFactory = PoseFactory.degrees();
+@Autonomous(name = "Park Auto (Left)")
+public class LeftParkAuto extends BaseOpMode {
 
-    private static final Pose START = poseFactory.of(7.2, 70.75, 90);
-    private static final Pose PARK_POSE = poseFactory.of(12, 94, 90);
-
-    private Path parkPath;
+        private final PoseFactory poseFactory = PoseFactory.degrees();
+        // States start position
+        private final Pose start = poseFactory.of(7.37, 129.71, 90);
+        // End location
+        private final Pose parkLocation = poseFactory.of(12, 120.9557, 90);
+        private final Path parkPath = Paths.line(start, parkLocation).constant(parkLocation);
 
     @Override
     protected Robot createRobot() {
-        return new Robot(hardwareMap, START);
+        return new Robot(hardwareMap, start);
     }
 
     @Override
     protected void onInit() {
-        parkPath = Paths.line(START, PARK_POSE).heading(Interpolator.constant(START));
         schedule(stopMechanisms());
     }
 
     @Override
     protected void onStart() {
-        robot.drivetrain.follower.setPose(START);
-        robot.turret.resetEncoder();
+        Follower f = robot.drivetrain.follower;
 
-        schedule(stopMechanisms());
-        schedule(follow(robot.drivetrain.follower, parkPath));
+        follow(f, parkPath);
     }
 
     @Override
     protected void onLoop() {
         Pose currentPose = robot.drivetrain.follower.pose();
 
-        telemetry.addLine("=== PARK AUTO ===");
+        telemetry.addLine("=== TWO TIP AUTO ===");
         telemetry.addData("Pose", String.format(
+                Locale.US,
                 "X: %.2f | Y: %.2f | H: %.1f deg",
                 currentPose.x(),
                 currentPose.y(),
                 Math.toDegrees(currentPose.heading())
         ));
+        telemetry.addData("Shooter RPM", String.format(Locale.US, "%.0f / %.0f", robot.shooter.getCurrentRPM(), robot.shooter.getTargetRPM()));
+        telemetry.addData("Turret Heading", "%.1f deg", robot.turret.getHeading());
         telemetry.addData("Follower Mode", robot.drivetrain.follower.mode());
         telemetry.update();
-    }
-
-    @Override
-    protected void onStop() {
-        schedule(stopMechanisms());
     }
 }

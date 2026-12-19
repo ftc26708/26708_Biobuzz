@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
-@TeleOp(name = "Transfer Calibration")
+@TeleOp(name = "Transfer Calibration", group = "Tests")
 public class TransferCalibration extends BaseOpMode {
 
     // Match initial boolean states to onInit() hardware positions
