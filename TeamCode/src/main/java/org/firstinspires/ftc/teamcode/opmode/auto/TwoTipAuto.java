@@ -146,7 +146,7 @@ public class TwoTipAuto extends BaseOpMode {
                 follow(f, shootToFlower),
                 repeat(sequential(follow(f, repeatIntakeFlower)
                         .until(() -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5),
-                                follow(f, prepareIntakeFlower)), 3),
+                                follow(f, prepareIntakeFlower)), 4),
                 follow(f, flowerToShoot),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),

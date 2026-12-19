@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 
 import java.util.Locale;
 
-@Autonomous(name = "LeftParkAuto")
+@Autonomous(name = "Park Auto (Left)")
 public class LeftParkAuto extends BaseOpMode {
 
         private final PoseFactory poseFactory = PoseFactory.degrees();

@@ -17,8 +17,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import java.util.Locale;
 
-
-@Autonomous(name = "RightParkAuto")
+@Autonomous(name = "Park Auto (Right)")
 public class RightParkAuto extends BaseOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
