@@ -59,8 +59,8 @@ public class TwoTipAuto extends BaseOpMode {
 
 
     // Timing constants
-    private static final double INTAKE_TIME_MS = 1200.0;
-    private static final double SPIN_UP_MS = 2500.0;
+    private static final double INTAKE_TIME_MS = 800.0;
+    private static final double SPIN_UP_MS = 1800.0;
     private static final double SHOOT_TIME_MS = 1500.0;
 
     // All paths
@@ -138,9 +138,11 @@ public class TwoTipAuto extends BaseOpMode {
                         ),
                         follow(f, gardenToShoot)
                 ),
+                waitMs(INTAKE_TIME_MS),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakeFlower(i, t, w),
+                waitMs(INTAKE_TIME_MS),
                 follow(f, shootToFlower),
                 repeat(sequential(follow(f, repeatIntakeFlower)
                         .until(() -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5),

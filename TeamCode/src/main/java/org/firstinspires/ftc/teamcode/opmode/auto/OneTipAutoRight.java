@@ -28,10 +28,10 @@ import org.firstinspires.ftc.teamcode.util.PedroConstants;
 import java.util.Locale;
 
 /**
- * Autonomous OpMode for One-Tip trajectory execution (Right Side).
+ * Autonomous OpMode for Two-Tip trajectory execution.
  * Controls intake, transfer, turret aiming, and shooter flywheel during autonomous.
  */
-@Autonomous(name = "One Tip Auto (Right Side)")
+@Autonomous(name = "Two Tip Auto")
 public class OneTipAutoRight extends BaseOpMode {
 
     private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
@@ -44,18 +44,14 @@ public class OneTipAutoRight extends BaseOpMode {
     private static final Pose PREPARE_INTAKE_GARDEN = POSE_FACTORY.of(7.36417, 20, -90);
     private static final Pose INTAKE_GARDEN = POSE_FACTORY.of(7.36417, 12.5, -90);
 
-    // Shoots from other side
-    private static final Pose I_GARDEN_TO_S_TIP2_C1 = POSE_FACTORY.of(48, 28.53333, 0);
-    private static final Pose I_GARDEN_TO_S_TIP2_C2 = POSE_FACTORY.of(23, 94.33333, 0);
-    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(40, 125.5, -90);
-
     // Parks
+    private static final Pose I_GARDEN_TO_PARK_C = POSE_FACTORY.of(47.16667, 125.5, -90);
     private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 122, -90);
 
 
     // Timing constants
-    private static final double INTAKE_TIME_MS = 1200.0;
-    private static final double SPIN_UP_MS = 2500.0;
+    private static final double INTAKE_TIME_MS = 800.0;
+    private static final double SPIN_UP_MS = 1800.0;
     private static final double SHOOT_TIME_MS = 1500.0;
 
     // All paths
@@ -72,11 +68,8 @@ public class OneTipAutoRight extends BaseOpMode {
             .constant(INTAKE_GARDEN)
             .with(PedroConstants.foresightConfig.maxPathSpeed.at(0.5));
 
-    private final Path gardenToShoot =
-            Paths.curve(INTAKE_GARDEN, I_GARDEN_TO_S_TIP2_C1, I_GARDEN_TO_S_TIP2_C2, SHOOT_TIP2)
-                    .constant(SHOOT_TIP2);
-
-    private final Path shootToPark = Paths.line(SHOOT_TIP2, FINAL_PARK)
+    private final Path gardenToPark =
+            Paths.curve(INTAKE_GARDEN, I_GARDEN_TO_PARK_C, FINAL_PARK)
             .constant(FINAL_PARK);
 
     @Override
@@ -100,7 +93,7 @@ public class OneTipAutoRight extends BaseOpMode {
 
         robot.turret.resetEncoder();
 
-        Command oneTipSequence = sequential(
+        Command twoTipSequence = sequential(
                 follow(f, startToShoot),
                 waitMs(SPIN_UP_MS),
                 ControlCommands.transfer(i, t, w),
@@ -119,16 +112,12 @@ public class OneTipAutoRight extends BaseOpMode {
                                 waitMs(INTAKE_TIME_MS),
                                 ControlCommands.intakePause(i, t, w)
                         ),
-                        follow(f, gardenToShoot)
-                ),
-                ControlCommands.transfer(i, t, w),
-                waitMs(SHOOT_TIME_MS),
-                ControlCommands.intakePause(i, t, w),
-                follow(f, shootToPark)
+                        follow(f, gardenToPark)
+                )
         );
 
         // Schedule autonomous sequence while continuously tracking closest goal with turret
-        schedule(deadline(oneTipSequence, parallel(
+        schedule(deadline(twoTipSequence, parallel(
                 TurretCommands.goalAimingMacro(robot.turret, robot.drivetrain.follower),
                 infinite(() -> {
                     double distanceToGoal = TurretCommands.distanceToGoal(robot.turret, robot.drivetrain.follower);
@@ -141,7 +130,7 @@ public class OneTipAutoRight extends BaseOpMode {
     protected void onLoop() {
         Pose currentPose = robot.drivetrain.follower.pose();
 
-        telemetry.addLine("=== ONE TIP AUTO ===");
+        telemetry.addLine("=== TWO TIP AUTO ===");
         telemetry.addData("Pose", String.format(
                 Locale.US,
                 "X: %.2f | Y: %.2f | H: %.1f deg",
