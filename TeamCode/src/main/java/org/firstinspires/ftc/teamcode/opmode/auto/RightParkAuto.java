@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.opmode.auto;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
@@ -22,7 +23,7 @@ public class RightParkAuto extends BaseOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
     private final Pose start = poseFactory.of(7.37, 82.54, 90);
-    private final Pose parkLocation = poseFactory.of(12, 94.1696, 90);
+    private final Pose parkLocation = poseFactory.of(12, 92.54, 90);
     private final Path parkPath = Paths.line(start, parkLocation).constant(parkLocation);
 
     @Override
@@ -37,9 +38,11 @@ public class RightParkAuto extends BaseOpMode {
 
     @Override
     protected void onStart() {
+        robot.turret.resetEncoder();
+
         Follower f = robot.drivetrain.follower;
 
-        follow(f, parkPath);
+        Scheduler.schedule(follow(f, parkPath));
     }
 
     @Override

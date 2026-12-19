@@ -6,6 +6,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -22,7 +23,7 @@ public class LeftParkAuto extends BaseOpMode {
         // States start position
         private final Pose start = poseFactory.of(7.37, 129.71, 90);
         // End location
-        private final Pose parkLocation = poseFactory.of(12, 120.9557, 90);
+        private final Pose parkLocation = poseFactory.of(12, 119.71, 90);
         private final Path parkPath = Paths.line(start, parkLocation).constant(parkLocation);
 
     @Override
@@ -37,9 +38,11 @@ public class LeftParkAuto extends BaseOpMode {
 
     @Override
     protected void onStart() {
+        robot.turret.resetEncoder();
+
         Follower f = robot.drivetrain.follower;
 
-        follow(f, parkPath);
+        Scheduler.schedule(follow(f, parkPath));
     }
 
     @Override
