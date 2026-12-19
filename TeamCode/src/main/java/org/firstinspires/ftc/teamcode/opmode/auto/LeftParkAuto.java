@@ -22,7 +22,7 @@ public class LeftParkAuto extends BaseOpMode {
         // States start position
         private final Pose start = poseFactory.of(7.37, 129.71, 90);
         // End location
-        private final Pose parkLocation = poseFactory.of(12, 120.9557, 180);
+        private final Pose parkLocation = poseFactory.of(12, 120.9557, 90);
         private final Path parkPath = Paths.line(start, parkLocation).constant(parkLocation);
 
     @Override
