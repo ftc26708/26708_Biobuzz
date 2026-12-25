@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
-@TeleOp(name = "Intake Calibration")
+@TeleOp(name = "Intake Calibration", group = "Tests")
 public class IntakeCalibration extends BaseOpMode {
 
     private boolean frontDeployed = false;

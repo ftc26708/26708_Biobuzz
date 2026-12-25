@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 import java.util.Locale;
 
 // Other coders, ignore this AI-generated calibration OpMode. It just works, even if we don't understand how :p
-@TeleOp(name = "Turret Calibration")
+@TeleOp(name = "Turret Calibration", group = "Tests")
 public class TurretCalibration extends BaseOpMode {
     private enum CalibrationStep {
         STEP_1_DIRECTION("1/4: DIRECTION & ZERO CHECK"),

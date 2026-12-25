@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.cmd.TurretCommands;
 import org.firstinspires.ftc.teamcode.opmode.BaseOpMode;
 
-@TeleOp(name = "Shooter Calibration")
+@TeleOp(name = "Shooter Calibration", group = "Tests")
 public class ShooterCalibration extends BaseOpMode {
     private boolean tuningShot = false; // false = Step 1 (Hood Base), true = Step 2 (Shot & Turret)
     private Command turretTrackCommand;

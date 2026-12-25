@@ -160,7 +160,7 @@ public class Teleop extends BaseOpMode {
         boolean turretRight = gamepad1.dpad_right || gamepad2.dpad_right;
         boolean multiplier = gamepad1.y || gamepad2.y;
 
-        if (turretLeft && !previousTurretLeft && zeroTurret) {
+        if (turretLeft && !previousTurretLeft) {
             if (multiplier) {
                 robot.turret.degreesOffset += 15.0;
             } else {
@@ -168,7 +168,7 @@ public class Teleop extends BaseOpMode {
             }
         }
 
-        if (turretRight && !previousTurretRight && zeroTurret) {
+        if (turretRight && !previousTurretRight) {
             if (multiplier) {
                 robot.turret.degreesOffset -= 15.0;
             } else {
