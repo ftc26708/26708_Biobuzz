@@ -38,11 +38,11 @@ public class LeftOneTipAuto extends BaseOpMode {
 
     // Shoots after moving from start position
     private static final Pose START = POSE_FACTORY.of(23.58333, 134.13583, 0);
-    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(40, 125.5, -90);
+    private static final Pose SHOOT_TIP2 = POSE_FACTORY.of(40, 125, -90);
 
     // Intakes from flower (back and forth movement to clear all balls), then shoots again
     private static final Pose INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 131, -90);
-    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 125.5, -90);
+    private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 125, -90);
 
     // Parks
     private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 122, -90);
@@ -50,7 +50,7 @@ public class LeftOneTipAuto extends BaseOpMode {
 
     // Timing constants
     private static final double INTAKE_TIME_MS = 800.0;
-    private static final double SPIN_UP_MS = 15000.0;
+    private static final double SPIN_UP_MS = 19000.0;
     private static final double SHOOT_TIME_MS = 1500.0;
 
     // All paths
@@ -96,15 +96,6 @@ public class LeftOneTipAuto extends BaseOpMode {
         Command twoTipSequence = sequential(
                 follow(f, startToShoot),
                 waitMs(SPIN_UP_MS),
-                ControlCommands.transfer(i, t, w),
-                waitMs(SHOOT_TIME_MS),
-                ControlCommands.intakeFlower(i, t, w),
-                waitMs(INTAKE_TIME_MS),
-                follow(f, shootToFlower),
-                repeat(sequential(follow(f, repeatIntakeFlower)
-                                .until(() -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5),
-                        follow(f, prepareIntakeFlower)), 4),
-                follow(f, flowerToShoot),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakePause(i, t, w),

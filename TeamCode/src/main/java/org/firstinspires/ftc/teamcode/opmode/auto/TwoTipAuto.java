@@ -55,7 +55,7 @@ public class TwoTipAuto extends BaseOpMode {
     private static final Pose PREPARE_INTAKE_FLOWER = POSE_FACTORY.of(47.16667, 125.5, -90);
 
     // Parks
-    private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 122, -90);
+    private static final Pose FINAL_PARK = POSE_FACTORY.of(14, 94.33333, -90);
 
 
     // Timing constants
@@ -139,15 +139,6 @@ public class TwoTipAuto extends BaseOpMode {
                         follow(f, gardenToShoot)
                 ),
                 waitMs(INTAKE_TIME_MS),
-                ControlCommands.transfer(i, t, w),
-                waitMs(SHOOT_TIME_MS),
-                ControlCommands.intakeFlower(i, t, w),
-                waitMs(INTAKE_TIME_MS),
-                follow(f, shootToFlower),
-                repeat(sequential(follow(f, repeatIntakeFlower)
-                        .until(() -> f.velocity().linSpeed() < 1.0 && f.pose().y() > 129.5),
-                                follow(f, prepareIntakeFlower)), 4),
-                follow(f, flowerToShoot),
                 ControlCommands.transfer(i, t, w),
                 waitMs(SHOOT_TIME_MS),
                 ControlCommands.intakePause(i, t, w),
