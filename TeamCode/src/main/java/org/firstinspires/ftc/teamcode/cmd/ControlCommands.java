@@ -48,6 +48,17 @@ public class ControlCommands {
         }).requiring(i, t, f);
     }
 
+    public static Command eject(Intake i, Transfer t, Flower f) {
+        return instant(() -> {
+            i.setDeploymentFront(false);
+            i.setDeploymentBack(false);
+            i.intake(-1);
+            t.transfer(-1);
+            t.setBlockerOpen(false);
+            f.setDeployment(false);
+        }).requiring(i, t, f);
+    }
+
     public static Command intakeTransitionFront(Intake i, Transfer t, Flower f) {
         return instant(() -> {
             i.setDeploymentFront(true);
