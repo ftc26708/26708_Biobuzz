@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.cmd.ControlCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.util.Alliance;
 
 import java.util.List;
 
@@ -20,8 +21,14 @@ import java.util.List;
  * scheduler. Note that subclasses should override the provided hook
  * methods at the bottom of the class rather than using the FTC SDK's
  * native lifecycle methods.
+ *
+ * <p>The alliance is picked here for every OpMode: press X for blue or B for
+ * red on gamepad 1 before start. TeleOp remembers what auto was set to.
  */
 public class BaseOpMode extends OpMode {
+    // Static so the choice made in auto is still there in TeleOp
+    private static Alliance alliance = Alliance.RED;
+
     protected Robot robot;
     private List<LynxModule> hubs;
 
@@ -35,6 +42,7 @@ public class BaseOpMode extends OpMode {
         }
 
         robot = createRobot();
+        robot.drivetrain.setAlliance(alliance);
         Scheduler.schedule(infinite(robot::periodic));
 
         clearBulkCache();
@@ -45,6 +53,7 @@ public class BaseOpMode extends OpMode {
     @Override
     public final void init_loop() {
         clearBulkCache();
+        selectAlliance();
         onInitLoop();
         Scheduler.execute();
     }
@@ -59,6 +68,7 @@ public class BaseOpMode extends OpMode {
     @Override
     public final void loop() {
         clearBulkCache();
+        showAlliance(); // first, because onLoop() sends the telemetry
         onLoop();
         Scheduler.execute();
     }
@@ -69,6 +79,7 @@ public class BaseOpMode extends OpMode {
         Scheduler.schedule(stopMechanisms());
         onStop();
         Scheduler.execute();
+        robot.drivetrain.stop();
     }
 
     /**
@@ -82,6 +93,22 @@ public class BaseOpMode extends OpMode {
      */
     protected Robot createRobot() {
         return new Robot(hardwareMap);
+    }
+
+    private void selectAlliance() {
+        if (gamepad1.x) {
+            alliance = Alliance.BLUE;
+        } else if (gamepad1.b) {
+            alliance = Alliance.RED;
+        }
+        robot.drivetrain.setAlliance(alliance);
+        showAlliance();
+        telemetry.addLine("Gamepad 1: X = blue, B = red");
+    }
+
+    private void showAlliance() {
+        telemetry.addData("Alliance", alliance);
+        telemetry.addData("Hive tags", robot.drivetrain.tagStatus());
     }
 
     /**

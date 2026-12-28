@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 
 /**
  * Works out where the robot is on the field by looking at the hive tags, while it drives.
@@ -21,6 +22,9 @@ import java.util.Locale;
  * enough to find x, y and heading from nothing. After that a single tag keeps it honest.
  * Positions are inches in the {@link HiveField} frame, headings are radians.
  *
+ * <p>The camera may pivot. Its mount is read on every {@link #odometry} call, and each frame uses the
+ * mount from the moment it was taken.
+ *
  * <p>Inside is a small Kalman filter. Odometry moves the pose, each camera frame pulls it back.
  */
 public class HiveRelocalizer {
@@ -33,23 +37,6 @@ public class HiveRelocalizer {
         HEADING_ONLY,
         /** Nothing. Everything comes from the camera. */
         NONE
-    }
-
-    /** Where the camera sits on the robot, from the point odometry tracks. Inches and degrees. */
-    public static final class Mount {
-        final double forward, left, up, yaw, pitch;
-
-        /**
-         * @param yawDeg   turned left of straight ahead
-         * @param pitchDeg tilted up from level
-         */
-        public Mount(double forward, double left, double up, double yawDeg, double pitchDeg) {
-            this.forward = forward;
-            this.left = left;
-            this.up = up;
-            this.yaw = Math.toRadians(yawDeg);
-            this.pitch = Math.toRadians(pitchDeg);
-        }
     }
 
     /** One tag as the camera sees it: inches out from the lens, to its left, and above it. */
@@ -101,11 +88,19 @@ public class HiveRelocalizer {
     private static final long HISTORY_NANOS = 1_000_000_000L;
     private static final long NEW_LOOK_NANOS = 500_000_000L;
 
-    private final Mount mount;
+    private final Supplier<double[]> mount;
     private final Odometry source;
 
-    private final ArrayDeque<double[]> history = new ArrayDeque<>();   // {nanos, x, y, heading}
+    // {nanos, x, y, heading, then the camera's forward, left, up, yaw, pitch}
+    private final ArrayDeque<double[]> history = new ArrayDeque<>();
     private long historyStart;
+
+    // Where the camera sat when the current frame was taken. Inches and radians.
+    private double camForward;
+    private double camLeft;
+    private double camUp;
+    private double camYaw;
+    private double camPitch;
 
     // The estimate: a field pose, the odometry reading it belongs to, and how unsure it is.
     private double[] pose;
@@ -129,7 +124,12 @@ public class HiveRelocalizer {
     private List<double[]> used = Collections.emptyList();
     private String status = "looking for hive tags";
 
-    public HiveRelocalizer(Mount mount, Odometry source) {
+    /**
+     * @param mount where the camera is right now, as {forward, left, up, yaw, pitch}: inches from
+     *              the point odometry tracks, then degrees turned left and tilted up. Pass
+     *              {@code LimelightConstants::mount} or {@code WebcamConstants::mount}.
+     */
+    public HiveRelocalizer(Supplier<double[]> mount, Odometry source) {
         this.mount = mount;
         this.source = source;
     }
@@ -139,7 +139,9 @@ public class HiveRelocalizer {
         if (history.isEmpty()) {
             historyStart = nanos;
         }
-        history.addLast(new double[] {nanos - historyStart, x, y, heading});
+        double[] cam = mount.get();
+        history.addLast(new double[] {nanos - historyStart, x, y, heading, cam[0], cam[1], cam[2],
+                Math.toRadians(cam[3]), Math.toRadians(cam[4])});
         while (history.size() > 2 && nanos - historyStart - history.peekFirst()[0] > HISTORY_NANOS) {
             history.removeFirst();
         }
@@ -167,6 +169,12 @@ public class HiveRelocalizer {
                 && frameNanos - lastFrame < SAME_FRAME_NANOS)) {
             return false;
         }
+        double[] odo = odometryAt(frameNanos);
+        camForward = odo[4];
+        camLeft = odo[5];
+        camUp = odo[6];
+        camYaw = odo[7];
+        camPitch = odo[8];
         List<Match> matches = match(sightings);
         if (matches.isEmpty()) {
             used = Collections.emptyList();
@@ -175,7 +183,6 @@ public class HiveRelocalizer {
         double dt = lastFrame == Long.MIN_VALUE ? 0 : (frameNanos - lastFrame) / 1e9;
         lastFrame = frameNanos;
 
-        double[] odo = odometryAt(frameNanos);
         if (pose == null) {
             return begin(matches, odo, frameNanos);
         }
@@ -288,9 +295,9 @@ public class HiveRelocalizer {
             if (!HiveField.isHiveTag(s.id) || !(s.forward > 0) || !(range < MAX_RANGE)) {
                 continue;
             }
-            double level = s.forward * Math.cos(mount.pitch) - s.up * Math.sin(mount.pitch);
-            double height = mount.up + s.forward * Math.sin(mount.pitch)
-                    + s.up * Math.cos(mount.pitch);
+            double level = s.forward * Math.cos(camPitch) - s.up * Math.sin(camPitch);
+            double height = camUp + s.forward * Math.sin(camPitch)
+                    + s.up * Math.cos(camPitch);
             double[] up = HiveField.tag(s.id, true);
             double[] down = HiveField.tag(s.id, false);
             double[] tag = Math.abs(height - up[2]) < Math.abs(height - down[2]) ? up : down;
@@ -299,8 +306,8 @@ public class HiveRelocalizer {
                 continue;
             }
             out.add(new Match(s, tag,
-                    mount.forward + level * Math.cos(mount.yaw) - s.left * Math.sin(mount.yaw),
-                    mount.left + level * Math.sin(mount.yaw) + s.left * Math.cos(mount.yaw)));
+                    camForward + level * Math.cos(camYaw) - s.left * Math.sin(camYaw),
+                    camLeft + level * Math.sin(camYaw) + s.left * Math.cos(camYaw)));
         }
         if (out.isEmpty()) {
             status = wrong == null ? (located ? "driving on odometry, no hive tags in view"
@@ -311,10 +318,10 @@ public class HiveRelocalizer {
 
     /** Usually a wrong mount number, so say which pitch would have made sense. */
     private String heightProblem(Sighting s) {
-        double height = mount.up + s.forward * Math.sin(mount.pitch) + s.up * Math.cos(mount.pitch);
+        double height = camUp + s.forward * Math.sin(camPitch) + s.up * Math.cos(camPitch);
         String fits = "";
         for (boolean cellUp : new boolean[] {false, true}) {
-            double rise = HiveField.tag(s.id, cellUp)[2] - mount.up;
+            double rise = HiveField.tag(s.id, cellUp)[2] - camUp;
             double pitch = Math.asin(rise / Math.hypot(s.forward, s.up))
                     - Math.atan2(s.up, s.forward);
             if (!Double.isNaN(pitch)) {
@@ -323,7 +330,7 @@ public class HiveRelocalizer {
             }
         }
         return String.format(Locale.US, "tag %d looks %.0f in high but hive tags are at 36 or 50, "
-                        + "check the camera mount%s", s.id, height,
+                + "check the camera mount%s", s.id, height,
                 fits.isEmpty() ? " and tag size" : " (pitch " + fits + " would fit)");
     }
 
@@ -506,13 +513,13 @@ public class HiveRelocalizer {
         double s = Math.sin(at[2]);
         double fx = tag[0] - at[0];
         double fy = tag[1] - at[1];
-        double ahead = fx * c + fy * s - mount.forward;
-        double side = -fx * s + fy * c - mount.left;
-        double level = ahead * Math.cos(mount.yaw) + side * Math.sin(mount.yaw);
-        double left = -ahead * Math.sin(mount.yaw) + side * Math.cos(mount.yaw);
-        double rise = tag[2] - mount.up;
-        double forward = level * Math.cos(mount.pitch) + rise * Math.sin(mount.pitch);
-        double up = -level * Math.sin(mount.pitch) + rise * Math.cos(mount.pitch);
+        double ahead = fx * c + fy * s - camForward;
+        double side = -fx * s + fy * c - camLeft;
+        double level = ahead * Math.cos(camYaw) + side * Math.sin(camYaw);
+        double left = -ahead * Math.sin(camYaw) + side * Math.cos(camYaw);
+        double rise = tag[2] - camUp;
+        double forward = level * Math.cos(camPitch) + rise * Math.sin(camPitch);
+        double up = -level * Math.sin(camPitch) + rise * Math.cos(camPitch);
         return new double[] {Math.atan2(left, forward), Math.atan2(up, forward),
                 Math.sqrt(forward * forward + left * left + up * up)};
     }
@@ -619,9 +626,14 @@ public class HiveRelocalizer {
                     return h.clone();
                 }
                 double k = (t - before[0]) / (h[0] - before[0]);
-                return new double[] {t, before[1] + k * (h[1] - before[1]),
-                        before[2] + k * (h[2] - before[2]),
-                        before[3] + k * wrap(h[3] - before[3])};
+                double[] at = new double[h.length];
+                at[0] = t;
+                for (int i = 1; i < h.length; i++) {
+                    double d = h[i] - before[i];
+                    boolean angle = i == 3 || i >= 7;
+                    at[i] = before[i] + k * (angle ? wrap(d) : d);
+                }
+                return at;
             }
             before = h;
         }

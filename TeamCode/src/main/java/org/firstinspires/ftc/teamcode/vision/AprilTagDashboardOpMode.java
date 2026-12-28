@@ -393,26 +393,17 @@ public class AprilTagDashboardOpMode extends OpMode implements AprilTagDashboard
 
     /** Takes the mount of the active camera from its constants, unless nobody filled them in. */
     private void loadMount() {
-        if (config.isLimelight()) {
-            loadMount(LimelightConstants.X, LimelightConstants.Y, LimelightConstants.Z,
-                    LimelightConstants.YAW, LimelightConstants.PITCH);
-        } else {
-            loadMount(WebcamConstants.X, WebcamConstants.Y, WebcamConstants.Z,
-                    WebcamConstants.YAW, WebcamConstants.PITCH);
-        }
-    }
-
-    private void loadMount(double rightCm, double forwardCm, double upCm, double yaw, double pitch) {
-        if (upCm != 0) {
-            config.setMount(forwardCm / 2.54, -rightCm / 2.54, upCm / 2.54, yaw, pitch);
+        double[] m = config.isLimelight() ? LimelightConstants.mount() : WebcamConstants.mount();
+        if (m[2] != 0) {
+            config.setMount(m[0], m[1], m[2], m[3], m[4]);
         }
     }
 
     private void buildRelocalizer() {
         relocMount = config.mountKey();
         reloc = new HiveRelocalizer(
-                new HiveRelocalizer.Mount(config.camForwardIn, config.camLeftIn, config.camUpIn,
-                        config.camYawDeg, config.camPitchDeg),
+                () -> new double[] {config.camForwardIn, config.camLeftIn, config.camUpIn,
+                        config.camYawDeg, config.camPitchDeg},
                 imu == null ? HiveRelocalizer.Odometry.NONE
                         : HiveRelocalizer.Odometry.HEADING_ONLY);
     }
@@ -1011,7 +1002,7 @@ public class AprilTagDashboardOpMode extends OpMode implements AprilTagDashboard
 
         if (portal != null
                 && (config.resolution != lastResolution || config.streamFormat != lastStreamFormat
-                || !config.cameraName.equals(lastCameraName))) {
+                        || !config.cameraName.equals(lastCameraName))) {
             // New camera settings, so start again from what was asked for.
             ladderIndex = 0;
             ladderExhausted = false;
@@ -1229,7 +1220,7 @@ public class AprilTagDashboardOpMode extends OpMode implements AprilTagDashboard
             lastError = "autofocus refused for " + wantMode + ": camera accepts no matching"
                     + " focus mode (supported:"
                     + (focusModesSupported.isEmpty() ? " none - fixed-focus lens?"
-                    : " " + focusModesSupported)
+                            : " " + focusModesSupported)
                     + "). Arducam OV9281 lenses are manual-focus only; turn the lens ring.";
         } else if (!lengthOk) {
             lastError = "manual focus length refused at " + config.focusLength + ".";
