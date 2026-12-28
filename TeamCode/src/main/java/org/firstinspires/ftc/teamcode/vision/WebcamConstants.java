@@ -10,26 +10,33 @@ public class WebcamConstants {
 
     // Where the lens sits, measured from the robot center. The relocalizer needs these, so
     // measure them. You can also tune them live on the dashboard and copy the result here.
-    public static final DistanceUnit DISTANCE_UNIT = DistanceUnit.CM;
-    public static final AngleUnit ANGLE_UNIT = AngleUnit.DEGREES;
+    // If the camera pivots, write its real angle to YAW or PITCH every loop. Values you write stay
+    // until the Robot Controller app restarts, so set them in init too.
+    public static DistanceUnit DISTANCE_UNIT = DistanceUnit.CM;
+    public static AngleUnit ANGLE_UNIT = AngleUnit.DEGREES;
 
-    public static final double X = 0.0;      // right
-    public static final double Y = 0.0;      // forward
-    public static final double Z = 0.0;      // up from the tiles
+    public static double X = 0.0;      // right
+    public static double Y = 0.0;      // forward
+    public static double Z = 0.0;      // up from the tiles
 
-    public static final long ACQUISITION_TIME = 0;
+    public static long ACQUISITION_TIME = 0;
 
-    public static final double YAW = 0.0;    // turned left
-    public static final double PITCH = 0.0;  // tilted up
-    public static final double ROLL = 0.0;
+    public static double YAW = 0.0;    // turned left
+    public static double PITCH = 0.0;  // tilted up
+    public static double ROLL = 0.0;
 
-    public static final String CAMERA_NAME = "Webcam 1";
+    public static String CAMERA_NAME = "Webcam 1";
 
-    public static final int RES_X = 640;
-    public static final int RES_Y = 480;
-    public static final Size CAMERA_RESOLUTION = new Size(640, 480);
+    public static int RES_X = 640;
+    public static int RES_Y = 480;
+    public static Size CAMERA_RESOLUTION = new Size(640, 480);
 
     // Try YUY2 if this one gives you a black picture.
-    public static final VisionPortal.StreamFormat STREAM_FORMAT = VisionPortal.StreamFormat.MJPEG;
+    public static VisionPortal.StreamFormat STREAM_FORMAT = VisionPortal.StreamFormat.MJPEG;
 
+    /** The mount as {@link HiveRelocalizer} wants it: {forward, left, up} in inches, {yaw, pitch}. */
+    public static double[] mount() {
+        return new double[] {DISTANCE_UNIT.toInches(Y), -DISTANCE_UNIT.toInches(X),
+                DISTANCE_UNIT.toInches(Z), ANGLE_UNIT.toDegrees(YAW), ANGLE_UNIT.toDegrees(PITCH)};
+    }
 }
