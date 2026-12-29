@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.vision.LimelightConstants;
 public class Drivetrain {
     // Smaller corrections are not worth the jitter they cause
     private static final double MIN_FIX_INCHES = 1.0;
+    private static final double MIN_FIX_DEGREES = 1.0;
 
     public final Follower follower;
     public final Limelight3A ll; // null when the Limelight is not in the configuration
@@ -32,7 +33,6 @@ public class Drivetrain {
     private final AprilTagConfig config = new AprilTagConfig();
     private HiveRelocalizer relocalizer;
     private Alliance alliance;
-    private boolean facingWrongWay;
 
     // This constructor restores the robot's previous pose
     public Drivetrain(HardwareMap hardwareMap) {
@@ -72,7 +72,6 @@ public class Drivetrain {
             return;
         }
         this.alliance = alliance;
-        facingWrongWay = false;
         // What it has learned so far is in the other alliance's coordinates, so start over
         relocalizer = new HiveRelocalizer(LimelightConstants::mount, HiveRelocalizer.Odometry.FULL);
     }
@@ -96,13 +95,7 @@ public class Drivetrain {
 
         // Odometry never drifts half a turn. If the tags disagree by that much, the wrong alliance is
         // selected, and using the fix would send the robot to the far side of the field.
-        double[] seen = relocalizer.pose();
-        facingWrongWay = seen != null && Math.cos(seen[2] - now.heading()) < 0;
-        if (facingWrongWay) {
-            return;
-        }
-
-        double[] fix = relocalizer.takeFix(MIN_FIX_INCHES); // null while odometry is close enough
+        double[] fix = relocalizer.takeFix(MIN_FIX_INCHES, MIN_FIX_DEGREES); // null while odometry is close enough
         if (fix != null) {
             follower.setPose(alliance.fromField(new Pose(fix[0], fix[1], fix[2])));
         }
@@ -115,9 +108,7 @@ public class Drivetrain {
         if (ll == null) {
             return "no Limelight named LL in the configuration";
         }
-        return facingWrongWay
-                ? "IGNORED, robot faces the other way. Wrong alliance or start pose?"
-                : relocalizer.status();
+        return relocalizer.status();
     }
 
     /**

@@ -215,18 +215,18 @@ public class HiveRelocalizer {
     }
 
     /**
-     * The pose to hand to your follower, or null when it is already within {@code minInches} (or
-     * two degrees). Only call this if you then set the follower to it, because from here on
+     * The pose to hand to your follower, or null when it is already within {@code minInches} or
+     * {@code minDegrees}. Only call this if you then set the follower to it, because from here on
      * {@link #odometry} is expected to continue from that pose.
      */
-    public double[] takeFix(double minInches) {
+    public double[] takeFix(double minInches, double minDegrees) {
         double[] now = pose();
         if (now == null) {
             return null;
         }
         double[] odo = latest();
         if (!untaken && Math.hypot(now[0] - odo[1], now[1] - odo[2]) < minInches
-                && Math.abs(wrap(now[2] - odo[3])) < Math.toRadians(2)) {
+                && Math.abs(wrap(now[2] - odo[3])) < Math.toRadians(minDegrees)) {
             return null;
         }
         untaken = false;
